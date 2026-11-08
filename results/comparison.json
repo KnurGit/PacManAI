@@ -1,0 +1,79 @@
+{
+  "episodes": 200,
+  "results": {
+    "small": {
+      "losowy": {
+        "mean_return": -477.25,
+        "std_return": 26.01994427357599,
+        "win_rate": 0.0,
+        "death_rate": 1.0,
+        "mean_length": 11.85,
+        "mean_food_eaten": 0.1264,
+        "mean_ghosts_eaten": 0.005,
+        "n_episodes": 200
+      },
+      "heurystyczny": {
+        "mean_return": 1014.62,
+        "std_return": 421.18177263504646,
+        "win_rate": 0.875,
+        "death_rate": 0.125,
+        "mean_length": 48.98,
+        "mean_food_eaten": 0.956,
+        "mean_ghosts_eaten": 1.87,
+        "n_episodes": 200
+      },
+      "Q-learning": {
+        "mean_return": 946.387,
+        "win_rate": 0.952,
+        "death_rate": 0.002,
+        "mean_length": 86.103,
+        "mean_food_eaten": 0.99652,
+        "mean_ghosts_eaten": 1.142,
+        "mean_return_std": 112.24271328687666,
+        "win_rate_std": 0.04069397989875159,
+        "death_rate_std": 0.004,
+        "mean_length_std": 12.682998304817357,
+        "mean_food_eaten_std": 0.002801713761253985,
+        "mean_ghosts_eaten_std": 0.49576809094575663,
+        "n_models": 5
+      }
+    },
+    "medium": {
+      "losowy": {
+        "mean_return": -471.51,
+        "std_return": 44.31670001252349,
+        "win_rate": 0.0,
+        "death_rate": 1.0,
+        "mean_length": 11.76,
+        "mean_food_eaten": 0.04946969696969695,
+        "mean_ghosts_eaten": 0.025,
+        "n_episodes": 200
+      },
+      "heurystyczny": {
+        "mean_return": 1150.165,
+        "std_return": 833.7189561087117,
+        "win_rate": 0.31,
+        "death_rate": 0.69,
+        "mean_length": 104.185,
+        "mean_food_eaten": 0.7411363636363637,
+        "mean_ghosts_eaten": 4.17,
+        "n_episodes": 200
+      },
+      "Q-learning": {
+        "mean_return": 380.18899999999996,
+        "win_rate": 0.012,
+        "death_rate": 0.952,
+        "mean_length": 158.851,
+        "mean_food_eaten": 0.6625454545454545,
+        "mean_ghosts_eaten": 2.245,
+        "mean_return_std": 112.53588482790724,
+        "win_rate_std": 0.01469693845669907,
+        "death_rate_std": 0.029086079144497946,
+        "mean_length_std": 20.048520992831374,
+        "mean_food_eaten_std": 0.030748341650132,
+        "mean_ghosts_eaten_std": 0.4980863378973569,
+        "n_models": 5
+      }
+    }
+  }
+}
