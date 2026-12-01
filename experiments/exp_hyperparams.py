@@ -14,7 +14,7 @@ from common import FIG_DIR, plot_variants, run_variants, save_json, summarize_va
 from pacman_rl.training import DEFAULT_CONFIG
 
 GRID = {
-    "alpha": [0.01, 0.05, 0.1, 0.2, 0.5],
+    "alpha": [0.01, 0.02, 0.05, 0.1, 0.2],
     "gamma": [0.5, 0.8, 0.9, 0.95, 0.99],
     "eps_decay": [0.99, 0.995, 0.998, 0.999, 0.9995],
 }
