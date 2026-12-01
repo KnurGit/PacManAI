@@ -12,7 +12,7 @@ losowym i heurystycznym, na trzech mapach o rosnącej trudności.
 
 | Mapa      | Rozmiar | Duchy | Kropki | Limit kroków |
 |-----------|---------|-------|--------|--------------|
-| `small`   | 9 × 7   | 1     | 25     | 200          |
+| `small` (mapa testowa) | 9 × 7 | 1 | 25 | 200 |
 | `medium`  | 13 × 11 | 2     | 66     | 500          |
 | `classic` | 19 × 13 | 3     | 120    | 800          |
 
@@ -59,9 +59,10 @@ pip install -r requirements.txt
 # 1. Uczenie (5 ziaren) + krzywe uczenia -> results/train_<mapa>.json, report/figures/train_<mapa>.png
 python experiments/train.py --map small --episodes 3000
 python experiments/train.py --map medium --episodes 10000
+python experiments/train.py --map classic --episodes 20000
 
 # 2. Porownanie z agentami bazowymi -> results/comparison.json
-python experiments/evaluate.py --maps small medium --episodes 200
+python experiments/evaluate.py --maps small medium classic --episodes 200
 
 # 3. Zachowanie agenta po 0, 100, 500, 1000, 3000 epizodach -> report/figures/trajectories_<mapa>.png
 python experiments/trajectories.py --map small

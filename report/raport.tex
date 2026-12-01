@@ -40,11 +40,11 @@ Data oddania & grudzień 2026 \\
 
 Przedmiotem projektu jest uproszczona wersja gry zręcznościowej Pac-Man, w~której postać gracza porusza się po labiryncie złożonym z~pól siatki dwuwymiarowej. Na wolnych polach labiryntu rozmieszczone są kropki oraz duże kropki (ang. \textit{power pellets}). Po labiryncie poruszają się również duchy, które ścigają Pac-Mana; zetknięcie z~duchem kończy grę porażką. Zjedzenie dużej kropki powoduje, że przez ograniczony czas duchy stają się przestraszone -- uciekają, poruszają się wolniej i~mogą zostać zjedzone.
 
-Zadanie polega na nauczeniu agenta sterowania Pac-Manem wyłącznie na podstawie doświadczenia zdobytego w~trakcie rozgrywek, bez wcześniejszej znajomości reguł gry. Agent nie otrzymuje gotowej strategii -- jedyną informacją zwrotną jest liczbowa nagroda otrzymywana po każdym ruchu. Środowisko gry zostało zaimplementowane samodzielnie w~języku Python, a~do jego oceny przygotowano trzy mapy o~rosnącym stopniu trudności (tab.~\ref{tab:mapy}).
+Zadanie polega na nauczeniu agenta sterowania Pac-Manem wyłącznie na podstawie doświadczenia zdobytego w~trakcie rozgrywek, bez wcześniejszej znajomości reguł gry. Agent nie otrzymuje gotowej strategii -- jedyną informacją zwrotną jest liczbowa nagroda otrzymywana po każdym ruchu. Środowisko gry zostało zaimplementowane samodzielnie w~języku Python, a~do jego oceny przygotowano trzy mapy o~rosnącym stopniu trudności (tab.~\ref{tab:mapy}). Mapa \code{small} pełni rolę \importantterm{mapy testowej}: ze względu na mały rozmiar i~jednego ducha nie odpowiada rzeczywistej rozgrywce, lecz pozwala w~kilka sekund sprawdzić poprawność implementacji algorytmu i~czytelnie pokazać przebieg uczenia. Właściwą ocenę agenta stanowią wyniki na mapach \code{medium} i~\code{classic}; mapa \code{classic} jest uproszczonym odpowiednikiem labiryntu z~oryginalnej gry.
 
 \begin{table}[H]
 \centering
-\caption{Mapy wykorzystane w~projekcie.}
+\caption{Mapy wykorzystane w~projekcie (\code{small} -- mapa testowa).}
 \label{tab:mapy}
 \begin{tabular}{lccccc}
 \toprule
@@ -307,7 +307,7 @@ współczynnik dyskontowania $\gamma$ & $0{,}95$ \\
 początkowe $\varepsilon$ & $1{,}0$ \\
 minimalne $\varepsilon_{\min}$ & $0{,}01$ \\
 spadek $\varepsilon$ ($d$) & $0{,}998$ \\
-liczba epizodów: \code{small} / \code{medium} & $3000$ / $10\,000$ \\
+liczba epizodów: \code{small} / \code{medium} / \code{classic} & $3000$ / $10\,000$ / $20\,000$ \\
 ewaluacja: co ile epizodów / liczba epizodów testowych & $100$ / $50$ \\
 \bottomrule
 \end{tabular}
@@ -411,11 +411,11 @@ E7 -- zachowanie w~iteracjach & liczba epizodów uczenia (np. 0, 100, 500, 1000,
 \end{table}
 
 \begin{itemize}
-    \item \textbf{Liczba epizodów uczenia:} 3000 epizodów na mapie \code{small} i~$10\,000$ na mapie \code{medium}; dla mapy \code{classic} liczba epizodów zostanie ustalona na podstawie przebiegu krzywych uczenia (wstępnie $20\,000$). Liczby te dobrano tak, aby po osiągnięciu $\varepsilon_{\min}$ (ok. 2300 epizodów) pozostała wystarczająca liczba epizodów uczenia przy niemal zachłannej polityce.
+    \item \textbf{Liczba epizodów uczenia:} 3000 epizodów na mapie \code{small}, $10\,000$ na mapie \code{medium} i~$20\,000$ na mapie \code{classic}; większe mapy wymagają więcej epizodów, ponieważ agent odwiedza więcej różnych obserwacji, a~epizody zakończone wygraną są rzadsze. Liczby te dobrano tak, aby po osiągnięciu $\varepsilon_{\min}$ (ok. 2300 epizodów) pozostała wystarczająca liczba epizodów uczenia przy niemal zachłannej polityce.
     \item \textbf{Liczba powtórzeń:} każdy wariant uczony jest niezależnie dla 5 ziaren losowych (0--4); ziarno wyznacza losowość agenta oraz ruchy duchów w~epizodach uczenia. Wyniki podawane są jako średnia i~odchylenie standardowe z~tych 5 przebiegów. Wynik pojedynczego przebiegu jest średnią z~50 epizodów testowych (ewaluacje okresowe, co 100 epizodów uczenia) lub z~200 epizodów testowych (ocena końcowa i~porównanie agentów).
     \item \textbf{Parametry uczenia:} wartości domyślne z~tab.~\ref{tab:parametry}. W~eksperymentach E3--E6 zmieniany jest jeden czynnik, a~pozostałe pozostają równe wartościom domyślnym (badanie niezależne, a~nie sekwencyjne -- najlepsza wartość jednego parametru nie jest przenoszona do badania kolejnego).
     \item \textbf{Metryki oceny:} odsetek wygranych (kryterium główne), odsetek śmierci, średni odsetek zebranych kropek, średnia liczba zjedzonych duchów, średni zwrot, średnia długość epizodu, liczba odwiedzonych obserwacji oraz czas uczenia.
-    \item \textbf{Warianty środowiska:} trzy mapy z~tab.~\ref{tab:mapy}. Eksperymenty E3--E6 zostaną przeprowadzone na mapie \code{medium}, na której różnice między wariantami są największe; mapa \code{small} posłuży do sprawdzenia, czy wnioski się powtarzają.
+    \item \textbf{Warianty środowiska:} trzy mapy z~tab.~\ref{tab:mapy}. Eksperymenty E3--E6 zostaną przeprowadzone na mapie \code{medium}, ponieważ jej czas uczenia pozwala na przebadanie wielu wariantów, a~agent nie osiąga na niej wyników bliskich maksymalnym (w~przeciwieństwie do mapy testowej \code{small}). Najlepsze warianty zostaną następnie sprawdzone na mapie \code{classic}.
     \item \textbf{Warianty funkcji nagrody:} zgodnie z~eksperymentem E6.
     \item \textbf{Porównanie z~agentem bazowym:} wszyscy agenci rozgrywają te same 200 epizodów testowych (identyczne ziarna ruchu duchów, od $100\,000$ do $100\,199$); agent Q-learning gra polityką zachłanną, a~jego wynik jest średnią po 5~Q-tablicach nauczonych z~różnych ziaren.
     \item \textbf{Analiza nieudanych epizodów:} dla każdej mapy zostaną zbadane epizody zakończone śmiercią -- w~szczególności to, czy w~chwili śmierci agent miał do dyspozycji ruch bezpieczny w~sensie cechy \code{danger}, czy też został otoczony przez duchy.
@@ -423,7 +423,7 @@ E7 -- zachowanie w~iteracjach & liczba epizodów uczenia (np. 0, 100, 500, 1000,
 
 \subsection*{Stan realizacji planu}
 
-Wszystkie skrypty potrzebne do przeprowadzenia eksperymentów E1--E7 zostały zaimplementowane (tab.~\ref{tab:skrypty}). Na obecnym etapie przeprowadzono uczenie przy parametrach domyślnych na mapach \code{small} i~\code{medium} (E1) oraz porównanie z~agentami bazowymi (E2); ich wyniki zostaną przedstawione i~przeanalizowane w~rozdziale ,,Wyniki''. Do przeprowadzenia pozostają: uczenie na mapie \code{classic}, eksperymenty E3--E6 dotyczące parametrów i~funkcji nagrody oraz analiza zachowania agenta w~kolejnych iteracjach i~epizodów zakończonych śmiercią (E7).
+Wszystkie skrypty potrzebne do przeprowadzenia eksperymentów E1--E7 zostały zaimplementowane (tab.~\ref{tab:skrypty}). Na obecnym etapie przeprowadzono uczenie przy parametrach domyślnych na wszystkich trzech mapach (E1) oraz porównanie z~agentami bazowymi (E2); ich wyniki zostaną przedstawione i~przeanalizowane w~rozdziale ,,Wyniki''. Do przeprowadzenia pozostają: eksperymenty E3--E6 dotyczące parametrów i~funkcji nagrody oraz analiza zachowania agenta w~kolejnych iteracjach i~epizodów zakończonych śmiercią (E7).
 
 % Rozdzialy 6-9 (wyniki, analiza, instrukcja uruchomienia, wsparcie AI) - kolejne etapy projektu
 \setcounter{section}{9}
