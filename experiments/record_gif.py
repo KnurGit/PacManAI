@@ -64,7 +64,9 @@ def main():
             run_episode(env, agent, int(seed_rng.integers(2**31)), learn=True, greedy=False)
             agent.end_episode()
             done_eps += 1
+        rng_state = agent.rng.bit_generator.state   # rozgrywka testowa nie zmienia dalszego uczenia
         frames, outcome = record_episode(env, agent, a.test_seed)
+        agent.rng.bit_generator.state = rng_state
         episodes.append((cp, frames, outcome))
         print(f"po {cp} epizodach: {outcome}, {len(frames) - 1} krokow")
 

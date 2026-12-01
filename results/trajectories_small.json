@@ -3,10 +3,10 @@
     "map": "small",
     "episodes": 3000,
     "seed": 0,
-    "alpha": 0.1,
+    "alpha": 0.05,
     "gamma": 0.95,
     "eps_start": 1.0,
-    "eps_min": 0.05,
+    "eps_min": 0.01,
     "eps_decay": 0.998,
     "chase_prob": 0.7,
     "frightened_steps": 20,
@@ -25,27 +25,27 @@
     },
     {
       "episodes": 100,
-      "return": -349.0,
+      "return": -340.0,
       "outcome": "śmierć",
-      "steps": 39
+      "steps": 40
     },
     {
       "episodes": 500,
-      "return": 749.0,
+      "return": 731.0,
       "outcome": "wygrana",
-      "steps": 81
+      "steps": 99
     },
     {
       "episodes": 1000,
-      "return": 746.0,
+      "return": 960.0,
       "outcome": "wygrana",
-      "steps": 84
+      "steps": 70
     },
     {
       "episodes": 3000,
-      "return": 745.0,
+      "return": 730.0,
       "outcome": "wygrana",
-      "steps": 85
+      "steps": 100
     }
   ]
 }

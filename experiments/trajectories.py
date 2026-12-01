@@ -55,7 +55,9 @@ def main():
             run_episode(env, agent, int(seed_rng.integers(2**31)), learn=True, greedy=False)
             agent.end_episode()
             done_eps += 1
+        rng_state = agent.rng.bit_generator.state   # rozgrywka testowa nie zmienia dalszego uczenia
         path, total, outcome = greedy_rollout(env, agent, a.test_seed)
+        agent.rng.bit_generator.state = rng_state
         draw_board(ax, env, path, f"po {cp} ep.: {outcome}\nzwrot {total:.0f}, {env.t} kroków")
         log.append({"episodes": cp, "return": total, "outcome": outcome, "steps": env.t})
         print(log[-1])
