@@ -124,7 +124,7 @@ Obserwacja jest kodowana jako jedna liczba całkowita (indeks wiersza Q-tablicy)
     s = \big((\text{dot\_dir}\cdot 16 + \text{danger})\cdot 16 + \text{walls}\big)\cdot 5 + \text{scared\_dir},
     \qquad s\in\{0,\dots,5119\}.
 \end{equation}
-Przestrzeń obserwacji liczy zatem $4\cdot16\cdot16\cdot5=5120$ elementów, przy czym w~praktyce osiągalna jest tylko jej niewielka część (około 180 obserwacji na mapie \code{small} i~około 450 na mapie \code{medium}), ponieważ kombinacje ścian są ograniczone kształtem labiryntu.
+Przestrzeń obserwacji liczy zatem $4\cdot16\cdot16\cdot5=5120$ elementów, przy czym w~praktyce osiągalna jest tylko jej niewielka część (około 180 obserwacji na mapie \code{small} i~około 460 na mapie \code{medium}), ponieważ kombinacje ścian są ograniczone kształtem labiryntu.
 
 Ponieważ różne stany środowiska mogą dawać tę samą obserwację (np. agent nie wie, ile kropek pozostało ani gdzie dokładnie znajduje się duch), problem widziany przez agenta jest w~ścisłym sensie \textit{częściowo obserwowalny} (POMDP). Przyjęto to uproszczenie świadomie: zwarta obserwacja umożliwia zastosowanie tabelarycznego Q-learningu i~uogólnianie wiedzy pomiędzy podobnymi sytuacjami w~różnych miejscach planszy. Konsekwencje tego wyboru zostaną przeanalizowane na podstawie wyników eksperymentów, w~szczególności epizodów zakończonych śmiercią agenta.
 
@@ -370,6 +370,7 @@ Skrypt & Zadanie \\
 \code{exp\_hyperparams.py} & wpływ wybranego parametru ($\alpha$, $\gamma$, $d$, $\varepsilon_{\min}$) przy pozostałych parametrach domyślnych \\
 \code{exp\_rewards.py} & wpływ wariantów funkcji nagrody \\
 \code{record\_gif.py} & animacja GIF pokazująca ten sam epizod rozegrany po różnej liczbie epizodów uczenia \\
+\code{draw\_maps.py} & rysunek map w~stanie początkowym (rys.~\ref{fig:plansza}) \\
 \code{play.py} & podgląd gry wybranego agenta w~oknie biblioteki pygame~\cite{pygame} lub w~terminalu \\
 \bottomrule
 \end{tabular}
@@ -400,9 +401,9 @@ Eksperyment & Co jest zmieniane? & Co jest mierzone? \\
 \midrule
 E1 -- przebieg uczenia & mapa (\code{small}, \code{medium}, \code{classic}) & zwrot, odsetek wygranych i~zebranych kropek w~kolejnych iteracjach uczenia \\
 E2 -- porównanie z~agentami bazowymi & agent (losowy, heurystyczny, Q-learning) & średni zwrot, odsetek wygranych i~śmierci, długość epizodu, liczba zjedzonych duchów \\
-E3 -- współczynnik uczenia & $\alpha\in\{0{,}01;\,0{,}02;\,0{,}05;\,0{,}1;\,0{,}2\}$ & odsetek wygranych w~kolejnych iteracjach i~po zakończeniu uczenia \\
-E4 -- dyskontowanie & $\gamma\in\{0{,}5;\,0{,}8;\,0{,}9;\,0{,}95;\,0{,}99\}$ & j.w. \\
-E5 -- eksploracja & $d\in\{0{,}99;\,0{,}995;\,0{,}998;\,0{,}999;\,0{,}9995\}$ oraz\newline $\varepsilon_{\min}\in\{0{,}001;\,0{,}01;\,0{,}05;\,0{,}1\}$ & j.w. \\
+E3 -- współczynnik uczenia & $\alpha$: 0,01; 0,02; 0,05; 0,1; 0,2 & odsetek wygranych w~kolejnych iteracjach i~po zakończeniu uczenia \\
+E4 -- dyskontowanie & $\gamma$: 0,5; 0,8; 0,9; 0,95; 0,99 & j.w. \\
+E5 -- eksploracja & spadek $d$: 0,99; 0,995; 0,998; 0,999; 0,9995 oraz $\varepsilon_{\min}$: 0,001; 0,01; 0,05; 0,1 & j.w. \\
 E6 -- funkcja nagrody & 6 wariantów: domyślna, bez kary za krok, kara za śmierć $-100$ i~$-1000$, bez nagrody za wygraną, kara za ścianę $-5$ & odsetek wygranych i~śmierci, długość epizodu (zwroty nie są porównywane, bo zależą od samej funkcji nagrody) \\
 E7 -- zachowanie w~iteracjach & liczba epizodów uczenia (np. 0, 100, 500, 1000, pełne uczenie) & trasa Pac-Mana w~ustalonym epizodzie testowym; analiza epizodów zakończonych śmiercią \\
 \bottomrule
