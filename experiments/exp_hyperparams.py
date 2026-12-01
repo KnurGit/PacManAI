@@ -1,10 +1,10 @@
-"""Badanie wplywu hiperparametrow Q-learning (alpha, gamma, tempo spadku epsilon).
+"""Badanie wplywu hiperparametrow Q-learning (alpha, gamma, tempo spadku i minimum epsilon).
 
 Kazdy parametr jest zmieniany niezaleznie od pozostalych - wszystkie inne
 wartosci pozostaja rowne konfiguracji domyslnej (DEFAULT_CONFIG).
 
 Przyklad:
-    python experiments/exp_hyperparams.py --param alpha --map small --seeds 0 1 2 3 4
+    python experiments/exp_hyperparams.py --param alpha --map medium --episodes 10000
 """
 import argparse
 import os
@@ -17,15 +17,16 @@ GRID = {
     "alpha": [0.01, 0.02, 0.05, 0.1, 0.2],
     "gamma": [0.5, 0.8, 0.9, 0.95, 0.99],
     "eps_decay": [0.99, 0.995, 0.998, 0.999, 0.9995],
+    "eps_min": [0.001, 0.01, 0.05, 0.1],
 }
-SYMBOL = {"alpha": "α", "gamma": "γ", "eps_decay": "spadek ε"}
+SYMBOL = {"alpha": "α", "gamma": "γ", "eps_decay": "spadek ε", "eps_min": "ε_min"}
 
 
 def main():
     p = argparse.ArgumentParser()
     p.add_argument("--param", required=True, choices=list(GRID))
     p.add_argument("--values", type=float, nargs="+", default=None)
-    p.add_argument("--map", default="small", choices=["small", "medium", "classic"])
+    p.add_argument("--map", default="medium", choices=["small", "medium", "classic"])
     p.add_argument("--episodes", type=int, default=DEFAULT_CONFIG["episodes"])
     p.add_argument("--seeds", type=int, nargs="+", default=[0, 1, 2, 3, 4])
     p.add_argument("--jobs", type=int, default=os.cpu_count())

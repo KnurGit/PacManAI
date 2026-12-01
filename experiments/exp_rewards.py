@@ -3,7 +3,7 @@
 Kazdy wariant zmienia jeden element nagrody wzgledem DEFAULT_REWARDS (env.py).
 
 Przyklad:
-    python experiments/exp_rewards.py --map medium --episodes 5000
+    python experiments/exp_rewards.py --map medium --episodes 10000
 """
 import argparse
 import os
@@ -24,7 +24,7 @@ VARIANTS = {
 
 def main():
     p = argparse.ArgumentParser()
-    p.add_argument("--map", default="small", choices=["small", "medium", "classic"])
+    p.add_argument("--map", default="medium", choices=["small", "medium", "classic"])
     p.add_argument("--episodes", type=int, default=DEFAULT_CONFIG["episodes"])
     p.add_argument("--seeds", type=int, nargs="+", default=[0, 1, 2, 3, 4])
     p.add_argument("--jobs", type=int, default=os.cpu_count())

@@ -55,8 +55,8 @@ class QLearningAgent:
     """
     name = "Q-learning"
 
-    def __init__(self, n_states=features.N_STATES, alpha=0.1, gamma=0.95,
-                 eps_start=1.0, eps_min=0.05, eps_decay=0.998, seed=None):
+    def __init__(self, n_states=features.N_STATES, alpha=0.05, gamma=0.95,
+                 eps_start=1.0, eps_min=0.01, eps_decay=0.998, seed=None):
         self.Q = np.zeros((n_states, N_ACTIONS))
         self.visits = np.zeros(n_states, dtype=np.int64)
         self.alpha, self.gamma = alpha, gamma
