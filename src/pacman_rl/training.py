@@ -33,9 +33,15 @@ def run_episode(env, agent, seed, learn=False, greedy=True):
 
 
 def evaluate(env, agent, n_episodes=100, seed_offset=EVAL_SEED_OFFSET):
-    """Ocena polityki zachlannej (bez eksploracji i bez uczenia)."""
+    """Ocena polityki zachlannej (bez eksploracji i bez uczenia).
+
+    Stan generatora losowego agenta jest zapamietywany i przywracany, aby
+    ewaluacja w trakcie uczenia nie zmieniala dalszego przebiegu uczenia.
+    """
+    rng_state = agent.rng.bit_generator.state
     eps = [run_episode(env, agent, seed_offset + i, learn=False, greedy=True)
            for i in range(n_episodes)]
+    agent.rng.bit_generator.state = rng_state
     return summarize(eps)
 
 
