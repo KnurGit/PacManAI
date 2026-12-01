@@ -28,7 +28,7 @@ Kierunek/specjalność & 3 EF-DI \\
 Tytuł projektu & PacManAI -- agent Q-learning uczący się gry w Pac-Mana \\
 Poziom projektu & średni (gra 2D) \\
 Link do repozytorium & \url{https://github.com/KnurGit/PacManAI} \\
-Data oddania & %%DATA%% \\
+Data oddania & grudzień 2026 \\
 \bottomrule
 \end{tabular}
 \end{center}
@@ -203,9 +203,226 @@ Rozróżnienie stanu terminalnego i~obcięcia jest istotne przy aktualizacji war
     \item Obserwacja agenta jest lokalna i~nie zawiera informacji o~liczbie pozostałych kropek ani o~czasie pozostałym do końca działania dużej kropki.
 \end{itemize}
 
-%%CH4%%
+% =====================================================================
+\section{Implementacja}
 
-%%CH5%%
+\subsection{Struktura repozytorium}
+
+Kod środowiska i~agentów znajduje się w~pakiecie \code{src/pacman\_rl}, a~skrypty eksperymentów w~katalogu \code{experiments}. Każdy skrypt eksperymentu zapisuje pełną konfigurację, metryki oraz czas wykonania do pliku JSON w~katalogu \code{results}, nauczone Q-tablice do katalogu \code{models}, a~wykresy -- do katalogu \code{report/figures}.
+
+\begin{verbatim}
+PacManAI/
+|-- src/pacman_rl/
+|   |-- maps.py              definicje map
+|   |-- env.py               srodowisko: reset(), step(), ruch duchow
+|   |-- features.py          cechy obserwacji i ich kodowanie
+|   |-- agents.py            agent losowy, heurystyczny, Q-learning
+|   |-- training.py          petla uczenia, ewaluacja, konfiguracja
+|   `-- render.py            rysowanie planszy, podglad gry (pygame)
+|-- experiments/
+|   |-- common.py            funkcje pomocnicze (zapis, wykresy)
+|   |-- train.py             uczenie dla kilku ziaren + krzywe uczenia
+|   |-- evaluate.py          porownanie z agentami bazowymi
+|   |-- trajectories.py      trasa agenta w kolejnych iteracjach
+|   |-- exp_hyperparams.py   wplyw alpha, gamma, parametrow epsilon
+|   |-- exp_rewards.py       wplyw funkcji nagrody
+|   |-- record_gif.py        animacja postepu uczenia
+|   |-- draw_maps.py         rysunek map
+|   `-- play.py              podglad gry (pygame lub terminal)
+|-- results/                 wyniki (JSON)
+|-- models/                  nauczone Q-tablice (.npy)
+|-- report/                  raport i wykresy
+|-- requirements.txt
+`-- README.md
+\end{verbatim}
+
+\subsection{Środowisko}
+
+Środowisko zaimplementowano w~klasie \code{PacmanEnv} (plik \code{env.py}) z~interfejsem wzorowanym na bibliotece Gymnasium~\cite{gymnasium}: metoda \code{reset()} rozpoczyna epizod, a~metoda \code{step(action)} zwraca krotkę \code{(stan, nagroda, terminated, truncated, info)}. Logika gry jest oddzielona od grafiki, co pozwala prowadzić uczenie bez wyświetlania okna -- jeden krok środowiska wraz z~wyznaczeniem obserwacji trwa kilkadziesiąt mikrosekund.
+
+Mapy zapisano w~pliku \code{maps.py} w~postaci tekstowej (\code{\#} -- ściana, \code{.} -- kropka, \code{o} -- duża kropka, \code{P} -- start Pac-Mana, \code{G} -- start ducha). Przy tworzeniu obiektu środowiska mapa jest zamieniana na listę wolnych pól, a~dla każdego pola wyznaczani są sąsiedzi w~czterech kierunkach (tablica \code{neighbor}, w~której wartość $-1$ oznacza ścianę). Następnie algorytmem BFS obliczana jest macierz odległości najkrótszych ścieżek pomiędzy wszystkimi parami pól (\code{dist}); jednocześnie sprawdzane jest, czy wszystkie pola mapy są osiągalne. Macierz odległości jest wykorzystywana zarówno przez duchy przy wyborze ruchu, jak i~przy wyznaczaniu cech obserwacji.
+
+Metoda \code{reset(seed)} ustawia Pac-Mana i~duchy na pozycjach startowych, odtwarza wszystkie kropki, zeruje licznik kroków oraz -- jeżeli podano ziarno -- tworzy nowy generator liczb losowych sterujący ruchem duchów. Dzięki temu ten sam epizod (to samo zachowanie duchów w~odpowiedzi na te same ruchy) może zostać odtworzony dla różnych agentów. Metodę wykonania kroku przedstawiono na listingu~\ref{lst:step}.
+
+\lstinputlisting[firstline=119,lastline=167,firstnumber=119,caption={Metoda \code{step()} środowiska (plik \code{src/pacman\_rl/env.py}).},label={lst:step}]{../src/pacman_rl/env.py}
+
+\begin{itemize}[leftmargin=*]
+    \item \textbf{Linie 120--123} -- przygotowanie kroku: nagroda początkowa jest równa karze za krok, słownik \code{info} przechowuje informacje o~zdarzeniach (śmierć, wygrana, liczba zjedzonych duchów), a~licznik kroków \code{self.t} jest zwiększany.
+    \item \textbf{Linie 125--130} -- ruch Pac-Mana. Indeks pola docelowego jest odczytywany z~tablicy \code{neighbor}; wartość ujemna oznacza ścianę -- Pac-Man pozostaje wówczas w~miejscu, a~do nagrody dodawana jest (domyślnie zerowa) kara za ścianę.
+    \item \textbf{Linie 132--140} -- zjedzenie kropki. Jeżeli na nowym polu znajduje się kropka, zostaje usunięta z~wektora \code{food}. Duża kropka ustawia licznik \code{fright\_timer} oraz flagę przestraszenia wszystkich duchów.
+    \item \textbf{Linie 142--144} -- pierwsze sprawdzenie kolizji, po ruchu Pac-Mana. Metoda \code{\_collisions()} zwraca karę za śmierć albo nagrodę za zjedzenie przestraszonego ducha, który wraca wówczas na pozycję startową.
+    \item \textbf{Linie 146--150} -- warunek wygranej. Jeżeli Pac-Man przeżył, a~na planszy nie ma już kropek, przyznawana jest nagroda za wygraną i~epizod kończy się przed ruchem duchów.
+    \item \textbf{Linie 152--156} -- ruch duchów (metoda \code{\_move\_ghosts()}, realizująca opisaną w~rozdz.~3.1 strategię pościgu) i~drugie sprawdzenie kolizji. Dwukrotne sprawdzenie (przed i~po ruchu duchów) wyklucza sytuację, w~której Pac-Man i~duch zamieniają się polami bez kolizji.
+    \item \textbf{Linie 158--162} -- odliczanie czasu działania dużej kropki; po jego upływie duchy wracają do trybu pościgu.
+    \item \textbf{Linie 164--167} -- wyznaczenie flagi obcięcia epizodu (\code{truncated}) po osiągnięciu limitu kroków, zapisanie liczby pozostałych kropek i~zwrócenie nowej obserwacji.
+\end{itemize}
+
+Obserwacja agenta jest wyznaczana przez funkcję \code{extract()} z~pliku \code{features.py} (listing~\ref{lst:features}).
+
+\lstinputlisting[firstline=33,lastline=70,firstnumber=33,caption={Wyznaczanie i~kodowanie cech obserwacji (plik \code{src/pacman\_rl/features.py}).},label={lst:features}]{../src/pacman_rl/features.py}
+
+\begin{itemize}[leftmargin=*]
+    \item \textbf{Linie 37--39} -- kierunek do najbliższej kropki. Funkcja pomocnicza \code{\_best\_direction()} dla każdego dostępnego sąsiada Pac-Mana odczytuje z~macierzy \code{dist} odległość do najbliższej kropki i~zwraca kierunek o~najmniejszej odległości.
+    \item \textbf{Linie 41--52} -- bity zagrożenia. Dla każdego kierunku ruchu sprawdzane jest, czy pole docelowe sąsiaduje z~aktywnym duchem (\code{d\_next <= 1}) albo czy ruch zmniejsza odległość do ducha znajdującego się w~promieniu \code{danger\_radius}. Operacja \code{danger |= 1 << a} ustawia bit odpowiadający kierunkowi $a$.
+    \item \textbf{Linie 54--55} -- bity ścian, kodowane analogicznie.
+    \item \textbf{Linie 57--63} -- kierunek do najbliższego przestraszonego ducha; jeżeli takiego ducha nie ma lub jest dalej niż 8 pól, cecha przyjmuje wartość 4.
+    \item \textbf{Linie 68--70} -- zamiana czterech cech na jeden indeks z~zakresu $0$--$5119$ zgodnie ze wzorem z~rozdz.~3.2. Funkcja odwrotna \code{decode()} jest wykorzystywana przez agenta heurystycznego.
+\end{itemize}
+
+\subsection{Agent bazowy}
+\label{sec:baseline}
+
+Zastosowano dwóch agentów bazowych (plik \code{agents.py}):
+\begin{itemize}
+    \item \textbf{Agent losowy} wybiera każdą z~czterech akcji z~jednakowym prawdopodobieństwem, niezależnie od obserwacji. Wyznacza on dolną granicę wyników i~pokazuje trudność środowiska.
+    \item \textbf{Agent heurystyczny} korzysta z~\emph{tej samej} obserwacji co agent uczący się (dekoduje ją funkcją \code{decode()}) i~stosuje kolejno reguły: (1) goni przestraszonego ducha, jeżeli ruch w~jego kierunku jest bezpieczny; (2) idzie w~stronę najbliższej kropki, jeżeli ruch jest bezpieczny; (3) wybiera losowy ruch bezpieczny, tj. bez ściany i~bez ustawionego bitu zagrożenia; (4) jeżeli takiego ruchu nie ma, wybiera losowy ruch niewchodzący w~ścianę.
+\end{itemize}
+Ponieważ agent heurystyczny i~agent uczący się otrzymują identyczne informacje, porównanie z~agentem heurystycznym pokazuje, czy uczenie daje lepszą strategię niż proste reguły zaprojektowane ręcznie.
+
+\subsection{Agent uczący się}
+\label{sec:agent-rl}
+
+Agent uczący się wykorzystuje tabelaryczny algorytm \importantterm{Q-learning}~\cite{watkins1992,sutton_barto}. Wartości akcji przechowywane są w~tablicy \code{Q} (tablica NumPy~\cite{numpy}) o~wymiarach $5120\times4$, zainicjalizowanej zerami: wiersz odpowiada zakodowanej obserwacji, a~kolumna -- akcji. Po każdym kroku wartość wykonanej akcji jest aktualizowana zgodnie z~regułą:
+\begin{equation}
+    Q(s_t,a_t) \leftarrow Q(s_t,a_t) + \alpha\Big[\,r_{t+1} + \gamma\,\max_{a'}Q(s_{t+1},a') - Q(s_t,a_t)\Big],
+\end{equation}
+gdzie $\alpha$ jest współczynnikiem uczenia, a~$\gamma$ -- współczynnikiem dyskontowania. Jeżeli $s_{t+1}$ jest stanem terminalnym (wygrana lub śmierć), składnik $\gamma\max_{a'}Q(s_{t+1},a')$ jest pomijany.
+
+Akcje wybierane są zgodnie z~polityką $\varepsilon$-zachłanną: z~prawdopodobieństwem $\varepsilon$ wybierana jest akcja losowa (eksploracja), a~w~pozostałych przypadkach akcja o~największej wartości $Q$ (eksploatacja). Remisy rozstrzygane są losowo. Współczynnik eksploracji maleje wykładniczo po każdym epizodzie:
+\begin{equation}
+    \varepsilon_{k+1} = \max\big(\varepsilon_{\min},\ \varepsilon_k\cdot d\big),
+\end{equation}
+gdzie $k$ jest numerem epizodu, a~$d$ -- współczynnikiem spadku. Domyślne wartości parametrów zestawiono w~tab.~\ref{tab:parametry}.
+
+\begin{table}[H]
+\centering
+\caption{Domyślne parametry uczenia (słownik \code{DEFAULT\_CONFIG} w~pliku \code{training.py}).}
+\label{tab:parametry}
+\begin{tabular}{p{0.42\textwidth}p{0.18\textwidth}}
+\toprule
+Parametr & Wartość \\
+\midrule
+współczynnik uczenia $\alpha$ & $0{,}05$ \\
+współczynnik dyskontowania $\gamma$ & $0{,}95$ \\
+początkowe $\varepsilon$ & $1{,}0$ \\
+minimalne $\varepsilon_{\min}$ & $0{,}01$ \\
+spadek $\varepsilon$ ($d$) & $0{,}998$ \\
+liczba epizodów: \code{small} / \code{medium} & $3000$ / $10\,000$ \\
+ewaluacja: co ile epizodów / liczba epizodów testowych & $100$ / $50$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Przy tych wartościach $\varepsilon$ osiąga minimum po około $2300$ epizodach ($0{,}998^{2300}\approx0{,}01$). Wartości $\alpha=0{,}05$ i~$\varepsilon_{\min}=0{,}01$ wybrano na podstawie wstępnych prób na mapie \code{medium} (3 ziarna, $10\,000$ epizodów): w~pierwszej wersji projektu przyjęto $\alpha=0{,}1$ i~$\varepsilon_{\min}=0{,}05$, a~zmniejszenie obu wartości zwiększyło odsetek wygranych polityki zachłannej. Mniejsze $\alpha$ ogranicza wpływ pojedynczych, silnie losowych epizodów (np. nagłej śmierci) na wartości $Q$, a~mniejsze $\varepsilon_{\min}$ sprawia, że w~końcowej fazie uczenia agent rzadziej wykonuje losowe ruchy prowadzące do śmierci, przez co uczy się wartości bliższych polityce zachłannej. Systematyczne zbadanie wpływu tych parametrów jest przedmiotem eksperymentów E3--E5.
+
+Implementację agenta przedstawiono na listingu~\ref{lst:qagent}.
+
+\lstinputlisting[firstline=58,lastline=83,firstnumber=58,caption={Agent Q-learning (plik \code{src/pacman\_rl/agents.py}).},label={lst:qagent}]{../src/pacman_rl/agents.py}
+
+\begin{itemize}[leftmargin=*]
+    \item \textbf{Linie 58--65} -- konstruktor tworzy Q-tablicę wypełnioną zerami, licznik odwiedzin obserwacji (wykorzystywany do analizy pokrycia przestrzeni obserwacji) oraz własny generator liczb losowych, co zapewnia powtarzalność wyników dla danego ziarna. Wartości domyślne argumentów są nadpisywane przez konfigurację uczenia (tab.~\ref{tab:parametry}).
+    \item \textbf{Linie 67--72} -- wybór akcji. W~trybie uczenia z~prawdopodobieństwem $\varepsilon$ zwracana jest akcja losowa. W~przeciwnym razie (oraz zawsze w~trybie \code{greedy=True}, stosowanym podczas ewaluacji) wybierana jest akcja o~maksymalnej wartości $Q$; funkcja \code{np.flatnonzero} zwraca wszystkie akcje o~wartości maksymalnej, spośród których losowana jest jedna.
+    \item \textbf{Linie 74--79} -- aktualizacja Q-learning. W~linii 75 wyznaczany jest cel aktualizacji: dla stanu terminalnego jest to sama nagroda, w~przeciwnym razie nagroda powiększona o~zdyskontowaną maksymalną wartość następnego stanu. Linia 76 oblicza błąd różnicy czasowej (TD), a~linia 77 przesuwa wartość $Q(s,a)$ o~ułamek $\alpha$ tego błędu.
+    \item \textbf{Linie 81--83} -- zmniejszenie $\varepsilon$ po zakończeniu epizodu.
+\end{itemize}
+
+\subsection{Pętla uczenia i~ewaluacja}
+
+Pętla uczenia znajduje się w~pliku \code{training.py}. Podstawową funkcją jest \code{run\_episode()} (listing~\ref{lst:episode}), wykorzystywana zarówno podczas uczenia, jak i~podczas ewaluacji.
+
+\lstinputlisting[firstline=12,lastline=32,firstnumber=12,caption={Rozegranie jednego epizodu (plik \code{src/pacman\_rl/training.py}).},label={lst:episode}]{../src/pacman_rl/training.py}
+
+\begin{itemize}[leftmargin=*]
+    \item \textbf{Linia 14} -- rozpoczęcie epizodu z~zadanym ziarnem losowym, które określa ruchy duchów.
+    \item \textbf{Linie 16--24} -- pętla kroków: wybór akcji, wykonanie jej w~środowisku, aktualizacja Q-tablicy (tylko w~trybie uczenia), zliczenie nagrody i~zjedzonych duchów oraz przejście do nowego stanu. Do metody \code{update()} przekazywana jest wyłącznie flaga \code{terminated}, dzięki czemu obcięcie epizodu limitem kroków nie jest traktowane jak stan końcowy.
+    \item \textbf{Linie 25--32} -- zwrócenie metryk epizodu: zwrotu, długości, informacji o~wygranej i~śmierci, odsetka zebranych kropek oraz liczby zjedzonych duchów.
+\end{itemize}
+
+Funkcja \code{evaluate()} (linie 35--45) rozgrywa zadaną liczbę epizodów polityką zachłanną, bez eksploracji i~bez uczenia, a~funkcja \code{summarize()} (linie 48--59) uśrednia ich metryki. Przed ewaluacją zapamiętywany jest stan generatora liczb losowych agenta (linia 41), a~po jej zakończeniu przywracany (linia 44). Bez tego losowe rozstrzyganie remisów podczas ewaluacji zużywałoby liczby losowe agenta i~zmieniało dalszy przebieg uczenia, a~więc wynik uczenia zależałby od częstotliwości ewaluacji. Epizody testowe mają stałe ziarna losowe (od $100\,000$ wzwyż), różne od ziaren epizodów uczenia, dzięki czemu kolejne ewaluacje -- oraz różni agenci -- są oceniani na identycznych rozgrywkach.
+
+Funkcja \code{train()} (listing~\ref{lst:train}) realizuje pełny proces uczenia dla jednej konfiguracji.
+
+\lstinputlisting[firstline=62,lastline=90,firstnumber=62,caption={Uczenie agenta dla jednej konfiguracji (plik \code{src/pacman\_rl/training.py}).},label={lst:train}]{../src/pacman_rl/training.py}
+
+\begin{itemize}[leftmargin=*]
+    \item \textbf{Linie 68--73} -- utworzenie środowiska i~agenta na podstawie słownika konfiguracji oraz generatora ziaren epizodów uczenia. Ziarno konfiguracji (\code{seed}) wyznacza jednocześnie losowość agenta i~sekwencję ziaren kolejnych epizodów, co czyni cały przebieg uczenia powtarzalnym.
+    \item \textbf{Linie 74--75} -- słownik historii: metryki każdego epizodu uczenia oraz lista wyników okresowych ewaluacji.
+    \item \textbf{Linie 77--83} -- pętla po epizodach: rozegranie epizodu w~trybie uczenia z~eksploracją, zapis metryk i~wartości $\varepsilon$, a~następnie zmniejszenie $\varepsilon$.
+    \item \textbf{Linie 84--87} -- co \code{eval\_every} epizodów (oraz po pierwszym epizodzie) przeprowadzana jest ewaluacja polityki zachłannej na \code{eval\_episodes} epizodach testowych. Wyniki tych ewaluacji tworzą krzywe przedstawiające postęp uczenia w~kolejnych iteracjach.
+    \item \textbf{Linie 88--90} -- zapis czasu uczenia (zegar \code{time.perf\_counter}) oraz liczby odwiedzonych obserwacji.
+\end{itemize}
+
+\subsection{Skrypty eksperymentów i~wizualizacja}
+
+Eksperymenty uruchamiane są skryptami z~katalogu \code{experiments} (tab.~\ref{tab:skrypty}). Każdy skrypt przyjmuje parametry z~linii poleceń (mapa, liczba epizodów, ziarna) i~zapisuje do pliku JSON pełną konfigurację, wszystkie użyte ziarna, wyniki oraz czas wykonania. Funkcje wspólne -- zapis wyników, średnia krocząca, uruchamianie wielu wariantów konfiguracji (również równolegle, w~wielu procesach) oraz rysowanie wykresów biblioteką matplotlib -- znajdują się w~pliku \code{common.py}.
+
+\begin{table}[H]
+\centering
+\caption{Skrypty eksperymentów.}
+\label{tab:skrypty}
+\begin{tabular}{>{\raggedright\arraybackslash}p{0.27\textwidth}>{\raggedright\arraybackslash}p{0.65\textwidth}}
+\toprule
+Skrypt & Zadanie \\
+\midrule
+\code{train.py} & uczenie na wybranej mapie dla kilku ziaren, zapis Q-tablic, krzywe uczenia (średnia i~odchylenie standardowe po ziarnach) \\
+\code{evaluate.py} & porównanie agenta Q-learning z~agentem losowym i~heurystycznym na tych samych epizodach testowych \\
+\code{trajectories.py} & trasa agenta w~ustalonym epizodzie testowym po kolejnych etapach uczenia \\
+\code{exp\_hyperparams.py} & wpływ wybranego parametru ($\alpha$, $\gamma$, $d$, $\varepsilon_{\min}$) przy pozostałych parametrach domyślnych \\
+\code{exp\_rewards.py} & wpływ wariantów funkcji nagrody \\
+\code{record\_gif.py} & animacja GIF pokazująca ten sam epizod rozegrany po różnej liczbie epizodów uczenia \\
+\code{play.py} & podgląd gry wybranego agenta w~oknie biblioteki pygame~\cite{pygame} lub w~terminalu \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Funkcje rysujące planszę znajdują się w~pliku \code{render.py}. Funkcja \code{draw\_board()} rysuje stan gry przy użyciu biblioteki matplotlib (rysunki do raportu i~klatki animacji), a~funkcja \code{play\_pygame()} wyświetla rozgrywkę w~oknie graficznym, wraz z~numerem kroku, bieżącym wynikiem i~informacją o~zakończeniu epizodu. Rysunek~\ref{fig:plansza} przedstawia stan początkowy wszystkich trzech map.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth]{figures/boards.png}
+    \caption{Mapy \code{small}, \code{medium} i~\code{classic} w~stanie początkowym (funkcja \code{draw\_board()}). Żółty -- Pac-Man, czerwony -- duch, białe punkty -- kropki, większe punkty -- duże kropki.}
+    \label{fig:plansza}
+\end{figure}
+
+% =====================================================================
+\section{Plan eksperymentów}
+\label{sec:plan}
+
+Eksperymenty mają odpowiedzieć na trzy pytania: (1) czy agent Q-learning uczy się skutecznej strategii i~jak zmienia się jego zachowanie w~kolejnych iteracjach uczenia, (2) czy osiąga lepsze wyniki niż agenci bazowi, (3) jak na wynik wpływają parametry algorytmu i~kształt funkcji nagrody. Zaplanowane eksperymenty zestawiono w~tab.~\ref{tab:plan}.
+
+\begin{table}[H]
+\centering
+\caption{Plan eksperymentów.}
+\label{tab:plan}
+\begin{tabular}{>{\raggedright\arraybackslash}p{0.24\textwidth}>{\raggedright\arraybackslash}p{0.33\textwidth}>{\raggedright\arraybackslash}p{0.33\textwidth}}
+\toprule
+Eksperyment & Co jest zmieniane? & Co jest mierzone? \\
+\midrule
+E1 -- przebieg uczenia & mapa (\code{small}, \code{medium}, \code{classic}) & zwrot, odsetek wygranych i~zebranych kropek w~kolejnych iteracjach uczenia \\
+E2 -- porównanie z~agentami bazowymi & agent (losowy, heurystyczny, Q-learning) & średni zwrot, odsetek wygranych i~śmierci, długość epizodu, liczba zjedzonych duchów \\
+E3 -- współczynnik uczenia & $\alpha\in\{0{,}01;\,0{,}02;\,0{,}05;\,0{,}1;\,0{,}2\}$ & odsetek wygranych w~kolejnych iteracjach i~po zakończeniu uczenia \\
+E4 -- dyskontowanie & $\gamma\in\{0{,}5;\,0{,}8;\,0{,}9;\,0{,}95;\,0{,}99\}$ & j.w. \\
+E5 -- eksploracja & $d\in\{0{,}99;\,0{,}995;\,0{,}998;\,0{,}999;\,0{,}9995\}$ oraz\newline $\varepsilon_{\min}\in\{0{,}001;\,0{,}01;\,0{,}05;\,0{,}1\}$ & j.w. \\
+E6 -- funkcja nagrody & 6 wariantów: domyślna, bez kary za krok, kara za śmierć $-100$ i~$-1000$, bez nagrody za wygraną, kara za ścianę $-5$ & odsetek wygranych i~śmierci, długość epizodu (zwroty nie są porównywane, bo zależą od samej funkcji nagrody) \\
+E7 -- zachowanie w~iteracjach & liczba epizodów uczenia (np. 0, 100, 500, 1000, pełne uczenie) & trasa Pac-Mana w~ustalonym epizodzie testowym; analiza epizodów zakończonych śmiercią \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{itemize}
+    \item \textbf{Liczba epizodów uczenia:} 3000 epizodów na mapie \code{small} i~$10\,000$ na mapie \code{medium}; dla mapy \code{classic} liczba epizodów zostanie ustalona na podstawie przebiegu krzywych uczenia (wstępnie $20\,000$). Liczby te dobrano tak, aby po osiągnięciu $\varepsilon_{\min}$ (ok. 2300 epizodów) pozostała wystarczająca liczba epizodów uczenia przy niemal zachłannej polityce.
+    \item \textbf{Liczba powtórzeń:} każdy wariant uczony jest niezależnie dla 5 ziaren losowych (0--4); ziarno wyznacza losowość agenta oraz ruchy duchów w~epizodach uczenia. Wyniki podawane są jako średnia i~odchylenie standardowe z~tych 5 przebiegów. Wynik pojedynczego przebiegu jest średnią z~50 epizodów testowych (ewaluacje okresowe, co 100 epizodów uczenia) lub z~200 epizodów testowych (ocena końcowa i~porównanie agentów).
+    \item \textbf{Parametry uczenia:} wartości domyślne z~tab.~\ref{tab:parametry}. W~eksperymentach E3--E6 zmieniany jest jeden czynnik, a~pozostałe pozostają równe wartościom domyślnym (badanie niezależne, a~nie sekwencyjne -- najlepsza wartość jednego parametru nie jest przenoszona do badania kolejnego).
+    \item \textbf{Metryki oceny:} odsetek wygranych (kryterium główne), odsetek śmierci, średni odsetek zebranych kropek, średnia liczba zjedzonych duchów, średni zwrot, średnia długość epizodu, liczba odwiedzonych obserwacji oraz czas uczenia.
+    \item \textbf{Warianty środowiska:} trzy mapy z~tab.~\ref{tab:mapy}. Eksperymenty E3--E6 zostaną przeprowadzone na mapie \code{medium}, na której różnice między wariantami są największe; mapa \code{small} posłuży do sprawdzenia, czy wnioski się powtarzają.
+    \item \textbf{Warianty funkcji nagrody:} zgodnie z~eksperymentem E6.
+    \item \textbf{Porównanie z~agentem bazowym:} wszyscy agenci rozgrywają te same 200 epizodów testowych (identyczne ziarna ruchu duchów, od $100\,000$ do $100\,199$); agent Q-learning gra polityką zachłanną, a~jego wynik jest średnią po 5~Q-tablicach nauczonych z~różnych ziaren.
+    \item \textbf{Analiza nieudanych epizodów:} dla każdej mapy zostaną zbadane epizody zakończone śmiercią -- w~szczególności to, czy w~chwili śmierci agent miał do dyspozycji ruch bezpieczny w~sensie cechy \code{danger}, czy też został otoczony przez duchy.
+\end{itemize}
+
+\subsection*{Stan realizacji planu}
+
+Wszystkie skrypty potrzebne do przeprowadzenia eksperymentów E1--E7 zostały zaimplementowane (tab.~\ref{tab:skrypty}). Na obecnym etapie przeprowadzono uczenie przy parametrach domyślnych na mapach \code{small} i~\code{medium} (E1) oraz porównanie z~agentami bazowymi (E2); ich wyniki zostaną przedstawione i~przeanalizowane w~rozdziale ,,Wyniki''. Do przeprowadzenia pozostają: uczenie na mapie \code{classic}, eksperymenty E3--E6 dotyczące parametrów i~funkcji nagrody oraz analiza zachowania agenta w~kolejnych iteracjach i~epizodów zakończonych śmiercią (E7).
 
 % Rozdzialy 6-9 (wyniki, analiza, instrukcja uruchomienia, wsparcie AI) - kolejne etapy projektu
 \setcounter{section}{9}
