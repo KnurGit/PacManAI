@@ -1,0 +1,235 @@
+\documentclass[12pt]{article}
+\input{article_style.tex}
+\usepackage{float}
+
+\title{Raport projektowy\\Uczenie się ze wzmocnieniem\\[0.3cm]\large PacManAI -- agent Q-learning uczący się gry w Pac-Mana}
+\author{Michał Bujas}
+\date{2026/2027}
+
+\newcommand{\code}[1]{\texttt{#1}}
+\newcommand{\importantterm}[1]{\textbf{\textcolor{WEIIPrimaryDark}{#1}}}
+
+\begin{document}
+\maketitle
+\tableofcontents
+\newpage
+
+% =====================================================================
+\section{Informacje podstawowe}
+
+\begin{center}
+\begin{tabular}{p{0.34\textwidth}p{0.56\textwidth}}
+\toprule
+Element & Informacja \\
+\midrule
+Imię i nazwisko & Michał Bujas \\
+Numer albumu & 179457 \\
+Kierunek/specjalność & 3 EF-DI \\
+Tytuł projektu & PacManAI -- agent Q-learning uczący się gry w Pac-Mana \\
+Poziom projektu & średni (gra 2D) \\
+Link do repozytorium & \url{https://github.com/KnurGit/PacManAI} \\
+Data oddania & %%DATA%% \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+% =====================================================================
+\section{Temat i cel projektu}
+
+\subsection{Opis problemu}
+
+Przedmiotem projektu jest uproszczona wersja gry zręcznościowej Pac-Man, w~której postać gracza porusza się po labiryncie złożonym z~pól siatki dwuwymiarowej. Na wolnych polach labiryntu rozmieszczone są kropki oraz duże kropki (ang. \textit{power pellets}). Po labiryncie poruszają się również duchy, które ścigają Pac-Mana; zetknięcie z~duchem kończy grę porażką. Zjedzenie dużej kropki powoduje, że przez ograniczony czas duchy stają się przestraszone -- uciekają, poruszają się wolniej i~mogą zostać zjedzone.
+
+Zadanie polega na nauczeniu agenta sterowania Pac-Manem wyłącznie na podstawie doświadczenia zdobytego w~trakcie rozgrywek, bez wcześniejszej znajomości reguł gry. Agent nie otrzymuje gotowej strategii -- jedyną informacją zwrotną jest liczbowa nagroda otrzymywana po każdym ruchu. Środowisko gry zostało zaimplementowane samodzielnie w~języku Python, a~do jego oceny przygotowano trzy mapy o~rosnącym stopniu trudności (tab.~\ref{tab:mapy}).
+
+\begin{table}[H]
+\centering
+\caption{Mapy wykorzystane w~projekcie.}
+\label{tab:mapy}
+\begin{tabular}{lccccc}
+\toprule
+Mapa & Rozmiar & Wolne pola & Kropki (w tym duże) & Duchy & Limit kroków \\
+\midrule
+\code{small}   & $9\times7$   & 27  & 25 (2)  & 1 & 200 \\
+\code{medium}  & $13\times11$ & 69  & 66 (4)  & 2 & 500 \\
+\code{classic} & $19\times13$ & 124 & 120 (4) & 3 & 800 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Cel agenta}
+
+Celem agenta jest zebranie wszystkich kropek z~planszy bez zostania złapanym przez ducha, w~możliwie małej liczbie kroków. Epizod uznaje się za \importantterm{zakończony sukcesem}, jeżeli wszystkie kropki zostały zebrane przed kolizją z~aktywnym duchem i~przed przekroczeniem limitu kroków.
+
+Skuteczność agenta oceniana jest na podstawie polityki zachłannej (bez eksploracji) w~serii epizodów testowych, za pomocą następujących miar:
+\begin{itemize}
+    \item \textbf{odsetek wygranych} -- główne kryterium skuteczności,
+    \item \textbf{średni odsetek zebranych kropek} -- miara postępu również w~epizodach przegranych,
+    \item \textbf{średni zwrot} -- suma nagród w~epizodzie,
+    \item \textbf{średnia długość epizodu} -- liczba wykonanych kroków.
+\end{itemize}
+Działanie agenta uznaje się za skuteczne, jeżeli osiąga on wyższy odsetek wygranych niż agent heurystyczny wykorzystujący te same informacje o~stanie gry (rozdz.~\ref{sec:baseline}). Dodatkowym punktem odniesienia jest agent losowy, wyznaczający dolną granicę wyników.
+
+\subsection{Uzasadnienie zastosowania uczenia się ze wzmocnieniem}
+
+Sterowanie Pac-Manem stanowi klasyczny problem sekwencyjnego podejmowania decyzji:
+\begin{itemize}
+    \item \textbf{Decyzje sekwencyjne.} W~każdym kroku agent wybiera jeden z~czterech kierunków ruchu. Epizod składa się z~kilkudziesięciu do kilkuset takich decyzji.
+    \item \textbf{Wpływ decyzji na przyszły stan.} Każdy ruch zmienia położenie Pac-Mana, zbiór pozostałych kropek oraz -- pośrednio -- ruch duchów, które dążą w~stronę Pac-Mana. Zjedzenie dużej kropki zmienia zachowanie duchów na kilkanaście kolejnych kroków.
+    \item \textbf{Znaczenie wyniku długoterminowego.} Decyzja maksymalizująca natychmiastową nagrodę (zjedzenie najbliższej kropki) może prowadzić do ślepego zaułka, w~którym agent zostaje złapany. Rezygnacja z~kropki w~danym kroku bywa konieczna do zebrania wszystkich kropek w~całym epizodzie. Nagroda za wygraną jest ponadto opóźniona aż do ostatniego kroku epizodu.
+    \item \textbf{Zasadność agenta uczącego się.} Zachowanie duchów jest częściowo losowe, a~ręczne zaprojektowanie strategii uwzględniającej wszystkie sytuacje jest pracochłonne i~zależne od mapy. Agent uczący się wyznacza strategię na podstawie interakcji ze środowiskiem i~może zostać ponownie nauczony na innej mapie bez zmiany kodu.
+\end{itemize}
+
+% =====================================================================
+\section{Formalizacja problemu RL/MDP}
+
+\subsection{Agent i środowisko}
+
+Problem sformułowano jako epizodyczny proces decyzyjny Markowa (MDP)~\cite{sutton_barto} $(\mathcal{S},\mathcal{A},P,R,\gamma)$, w~którym agentem jest moduł sterujący Pac-Manem, a~środowiskiem -- plansza wraz z~kropkami i~duchami. Interakcja w~jednym kroku $t$ przebiega następująco:
+\begin{enumerate}
+    \item agent obserwuje stan $s_t$ i~wybiera akcję $a_t$ (kierunek ruchu),
+    \item Pac-Man przemieszcza się o~jedno pole (wejście w~ścianę oznacza pozostanie w~miejscu),
+    \item jeżeli na polu znajduje się kropka, zostaje zjedzona; duża kropka dodatkowo wprowadza duchy w~stan przestraszenia na 20 kroków,
+    \item sprawdzana jest kolizja z~duchami oraz warunek wygranej,
+    \item duchy wykonują ruch i~ponownie sprawdzana jest kolizja,
+    \item środowisko zwraca nagrodę $r_{t+1}$, nowy stan $s_{t+1}$ oraz informację o~zakończeniu epizodu.
+\end{enumerate}
+
+Duchy nie są agentami uczącymi się. W~każdym kroku duch wybiera spośród sąsiednich pól (bez zawracania, chyba że znajduje się w~ślepym zaułku) z~prawdopodobieństwem $p_{\text{chase}}=0{,}7$ pole minimalizujące odległość do Pac-Mana, a~w~pozostałych przypadkach pole losowe. Duch przestraszony maksymalizuje odległość od Pac-Mana i~porusza się co drugi krok. Losowość ruchu duchów sprawia, że przejścia środowiska $P(s_{t+1}\mid s_t,a_t)$ są stochastyczne.
+
+\subsection{Stan lub obserwacja}
+
+\importantterm{Pełny stan środowiska} obejmuje pozycję Pac-Mana, pozycje i~poprzednie pozycje wszystkich duchów, zbiór niezjedzonych kropek, flagi przestraszenia duchów oraz licznik czasu działania dużej kropki. Sam zbiór kropek na mapie \code{small} może przyjąć $2^{25}\approx 3{,}4\cdot10^{7}$ konfiguracji, a~na mapie \code{classic} $2^{120}$, dlatego przechowywanie wartości $Q$ dla pełnego stanu w~tablicy jest niewykonalne.
+
+Agent nie obserwuje więc pełnego stanu, lecz \importantterm{obserwację} w~postaci czterech cech lokalnych, wyznaczanych na podstawie odległości najkrótszych ścieżek w~labiryncie (algorytm BFS). Cechy zestawiono w~tab.~\ref{tab:cechy}.
+
+\begin{table}[H]
+\centering
+\caption{Składowe obserwacji agenta.}
+\label{tab:cechy}
+\begin{tabular}{p{0.25\textwidth}p{0.12\textwidth}p{0.53\textwidth}}
+\toprule
+Składowa & Wartości & Znaczenie \\
+\midrule
+\code{dot\_dir} & 4 & Kierunek pierwszego kroku najkrótszej drogi do najbliższej kropki. \\
+\code{danger} & $2^4=16$ & Cztery bity; bit $a$ jest ustawiony, jeżeli ruch w~kierunku $a$ prowadzi na pole sąsiadujące z~aktywnym duchem lub zbliża do ducha oddalonego o~co najwyżej 4 pola. \\
+\code{walls} & $2^4=16$ & Cztery bity; bit $a$ jest ustawiony, jeżeli w~kierunku $a$ znajduje się ściana. \\
+\code{scared\_dir} & 5 & Kierunek do najbliższego przestraszonego ducha oddalonego o~mniej niż 8 pól albo wartość 4 (brak takiego ducha). \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Obserwacja jest kodowana jako jedna liczba całkowita (indeks wiersza Q-tablicy):
+\begin{equation}
+    s = \big((\text{dot\_dir}\cdot 16 + \text{danger})\cdot 16 + \text{walls}\big)\cdot 5 + \text{scared\_dir},
+    \qquad s\in\{0,\dots,5119\}.
+\end{equation}
+Przestrzeń obserwacji liczy zatem $4\cdot16\cdot16\cdot5=5120$ elementów, przy czym w~praktyce osiągalna jest tylko jej niewielka część (około 180 obserwacji na mapie \code{small} i~około 450 na mapie \code{medium}), ponieważ kombinacje ścian są ograniczone kształtem labiryntu.
+
+Ponieważ różne stany środowiska mogą dawać tę samą obserwację (np. agent nie wie, ile kropek pozostało ani gdzie dokładnie znajduje się duch), problem widziany przez agenta jest w~ścisłym sensie \textit{częściowo obserwowalny} (POMDP). Przyjęto to uproszczenie świadomie: zwarta obserwacja umożliwia zastosowanie tabelarycznego Q-learningu i~uogólnianie wiedzy pomiędzy podobnymi sytuacjami w~różnych miejscach planszy. Konsekwencje tego wyboru zostaną przeanalizowane na podstawie wyników eksperymentów, w~szczególności epizodów zakończonych śmiercią agenta.
+
+\subsection{Akcje}
+
+Zbiór akcji jest dyskretny i~stały: $\mathcal{A}=\{0,1,2,3\}$ (tab.~\ref{tab:akcje}). Wszystkie akcje są dostępne w~każdym stanie; akcja prowadząca w~ścianę jest dozwolona, lecz pozostawia Pac-Mana w~miejscu i~kosztuje krok. Dzięki temu nie jest wymagane maskowanie akcji, a~agent uczy się unikać ruchów w~ścianę na podstawie składowej \code{walls} obserwacji.
+
+\begin{table}[H]
+\centering
+\caption{Akcje agenta.}
+\label{tab:akcje}
+\begin{tabular}{p{0.20\textwidth}p{0.20\textwidth}p{0.50\textwidth}}
+\toprule
+Akcja & Przesunięcie $(\Delta x,\Delta y)$ & Opis \\
+\midrule
+0 -- góra  & $(0,-1)$ & ruch o~jedno pole w~górę \\
+1 -- dół   & $(0,+1)$ & ruch o~jedno pole w~dół \\
+2 -- lewo  & $(-1,0)$ & ruch o~jedno pole w~lewo \\
+3 -- prawo & $(+1,0)$ & ruch o~jedno pole w~prawo \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Funkcja nagrody}
+
+Nagroda w~kroku $t$ jest sumą składników odpowiadających zdarzeniom, które zaszły w~tym kroku:
+\begin{equation}
+    r_{t+1} = r_{\text{krok}} + r_{\text{kropka}}\,\mathbf{1}_{\text{kropka}} + r_{\text{duża}}\,\mathbf{1}_{\text{duża}} + r_{\text{duch}}\,n_{\text{duch}} + r_{\text{śmierć}}\,\mathbf{1}_{\text{śmierć}} + r_{\text{wygrana}}\,\mathbf{1}_{\text{wygrana}},
+\end{equation}
+gdzie $\mathbf{1}$ oznacza wystąpienie zdarzenia, a~$n_{\text{duch}}$ -- liczbę zjedzonych w~kroku duchów. Przyjęte wartości przedstawiono w~tab.~\ref{tab:nagroda}.
+
+\begin{table}[H]
+\centering
+\caption{Składniki funkcji nagrody (wartości domyślne).}
+\label{tab:nagroda}
+\begin{tabular}{p{0.30\textwidth}p{0.12\textwidth}p{0.48\textwidth}}
+\toprule
+Zdarzenie & Nagroda & Uzasadnienie \\
+\midrule
+każdy krok & $-1$ & kara za czas, zniechęca do krążenia bez celu \\
+zjedzenie kropki & $+10$ & główny sygnał postępu; równoważy 10 kroków \\
+zjedzenie dużej kropki & $+50$ & premia za zdobycie przewagi nad duchami \\
+zjedzenie ducha & $+200$ & nagroda za wykorzystanie przewagi \\
+złapanie przez ducha & $-500$ & zdarzenie terminalne, porażka \\
+zebranie wszystkich kropek & $+500$ & zdarzenie terminalne, sukces \\
+wejście w~ścianę & $0$ & brak dodatkowej kary (kosztuje już krok) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{itemize}
+    \item \textbf{Nagrody dodatnie} agent otrzymuje za zjadanie kropek, dużych kropek i~przestraszonych duchów oraz za wygraną.
+    \item \textbf{Kary} agent otrzymuje za każdy krok oraz za złapanie przez ducha.
+    \item \textbf{Kara za krok} występuje i~wynosi $-1$. Jej celem jest preferowanie krótszych rozwiązań; jest ona dziesięciokrotnie mniejsza od nagrody za kropkę, aby nie dominowała sygnału postępu.
+    \item \textbf{Ograniczenia.} Ściany stanowią ograniczenie twarde -- ruch w~ścianę nie jest wykonywany. Limit kroków jest ograniczeniem twardym kończącym epizod. Unikanie duchów jest wymuszane miękko, przez wysoką karę.
+    \item \textbf{Ryzyko niepożądanych zachowań.} Duża nagroda za ducha ($+200$) może skłaniać agenta do polowania na duchy zamiast zbierania kropek; z~kolei zbyt wysoka kara za śmierć w~stosunku do kary za krok może prowadzić do zachowawczego krążenia z~dala od duchów aż do wyczerpania limitu kroków. Kara za śmierć ($-500$) przewyższa łączną nagrodę za kropki na mapie \code{small} ($23$ zwykłe i~$2$ duże kropki, łącznie $330$ punktów), dzięki czemu ryzykowne zbieranie kropek nie jest opłacalne. Wpływ tych wartości zostanie zbadany w~eksperymencie E6 (rozdz.~\ref{sec:plan}).
+\end{itemize}
+
+\subsection{Warunki zakończenia epizodu}
+
+Epizod kończy się w~jednej z~trzech sytuacji:
+\begin{enumerate}
+    \item \textbf{wygrana} -- zebrano wszystkie kropki (stan terminalny),
+    \item \textbf{porażka} -- Pac-Man znalazł się na tym samym polu co aktywny (nieprzestraszony) duch (stan terminalny),
+    \item \textbf{przekroczenie limitu kroków} -- 200, 500 lub 800 kroków w~zależności od mapy (obcięcie epizodu, ang. \textit{truncation}).
+\end{enumerate}
+Rozróżnienie stanu terminalnego i~obcięcia jest istotne przy aktualizacji wartości $Q$: w~stanie terminalnym przyszła wartość wynosi zero, natomiast obcięcie limitem kroków nie wynika z~dynamiki gry, więc wartość następnego stanu jest nadal szacowana (rozdz.~\ref{sec:agent-rl}).
+
+\subsection{Założenia i ograniczenia środowiska}
+
+\begin{itemize}
+    \item Pac-Man ma jedno życie -- utrata życia kończy epizod.
+    \item Ruch odbywa się dyskretnie po polach siatki; Pac-Man i~duchy poruszają się z~tą samą prędkością (przestraszone duchy -- dwukrotnie wolniej).
+    \item Duchy mają jedną, wspólną, stochastyczną strategię pościgu zamiast czterech odrębnych osobowości znanych z~oryginalnej gry; po zjedzeniu duch natychmiast wraca na pozycję startową.
+    \item Nie zaimplementowano tuneli, owoców, kolejnych poziomów ani zmiany trybów duchów (\textit{scatter}/\textit{chase}).
+    \item Obserwacja agenta jest lokalna i~nie zawiera informacji o~liczbie pozostałych kropek ani o~czasie pozostałym do końca działania dużej kropki.
+\end{itemize}
+
+%%CH4%%
+
+%%CH5%%
+
+% Rozdzialy 6-9 (wyniki, analiza, instrukcja uruchomienia, wsparcie AI) - kolejne etapy projektu
+\setcounter{section}{9}
+% =====================================================================
+\section{Literatura}
+
+\begingroup
+\renewcommand{\section}[2]{}% naglowek "Literatura" jest juz nadany przez \section powyzej
+\begin{thebibliography}{9}
+\bibitem{sutton_barto}
+R. S. Sutton, A. G. Barto, \textit{Reinforcement Learning: An Introduction}, 2nd ed., MIT Press, 2018.
+
+\bibitem{watkins1992}
+C. J. C. H. Watkins, P. Dayan, \textit{Q-learning}, Machine Learning, vol.~8, s.~279--292, 1992.
+
+\bibitem{gymnasium}
+Farama Foundation, \textit{Gymnasium Documentation -- Env API}. Dostępny w~Internecie: \url{https://gymnasium.farama.org/api/env/}. Dostęp: 19.10.2026.
+
+\bibitem{numpy}
+\textit{NumPy Documentation}. Dostępny w~Internecie: \url{https://numpy.org/doc/stable/}. Dostęp: 19.10.2026.
+
+\bibitem{pygame}
+\textit{Pygame Documentation}. Dostępny w~Internecie: \url{https://www.pygame.org/docs/}. Dostęp: 19.10.2026.
+\end{thebibliography}
+\endgroup
+
+\end{document}
