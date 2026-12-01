@@ -31,9 +31,10 @@ PacManAI/
 |   |-- train.py           # uczenie na wybranej mapie dla kilku ziaren
 |   |-- evaluate.py        # porownanie z agentami bazowymi
 |   |-- trajectories.py    # zachowanie agenta w kolejnych iteracjach uczenia
-|   |-- exp_hyperparams.py # wplyw alpha, gamma, spadku epsilon
+|   |-- exp_hyperparams.py # wplyw alpha, gamma, parametrow epsilon
 |   |-- exp_rewards.py     # wplyw ksztaltu funkcji nagrody
 |   |-- record_gif.py      # animacja GIF postepu uczenia
+|   |-- draw_maps.py       # rysunek map do raportu
 |   `-- play.py            # podglad gry (pygame lub terminal)
 |-- results/   # wyniki eksperymentow (JSON: pelna konfiguracja, metryki, czasy)
 |-- models/    # nauczone Q-tablice (.npy)
@@ -45,7 +46,7 @@ PacManAI/
 Wymagany Python 3.10+.
 
 ```bash
-git clone https://github.com/<uzytkownik>/PacManAI.git
+git clone https://github.com/KnurGit/PacManAI.git
 cd PacManAI
 python -m venv .venv
 .venv\Scripts\activate          # Windows  (Linux/macOS: source .venv/bin/activate)
@@ -57,7 +58,7 @@ pip install -r requirements.txt
 ```bash
 # 1. Uczenie (5 ziaren) + krzywe uczenia -> results/train_<mapa>.json, report/figures/train_<mapa>.png
 python experiments/train.py --map small --episodes 3000
-python experiments/train.py --map medium --episodes 5000
+python experiments/train.py --map medium --episodes 10000
 
 # 2. Porownanie z agentami bazowymi -> results/comparison.json
 python experiments/evaluate.py --maps small medium --episodes 200
@@ -65,11 +66,12 @@ python experiments/evaluate.py --maps small medium --episodes 200
 # 3. Zachowanie agenta po 0, 100, 500, 1000, 3000 epizodach -> report/figures/trajectories_<mapa>.png
 python experiments/trajectories.py --map small
 
-# 4. Hiperparametry i funkcja nagrody
-python experiments/exp_hyperparams.py --param alpha --map small
-python experiments/exp_hyperparams.py --param gamma --map small
-python experiments/exp_hyperparams.py --param eps_decay --map small
-python experiments/exp_rewards.py --map small
+# 4. Hiperparametry i funkcja nagrody (mapa medium, 5 ziaren)
+python experiments/exp_hyperparams.py --param alpha --map medium --episodes 10000
+python experiments/exp_hyperparams.py --param gamma --map medium --episodes 10000
+python experiments/exp_hyperparams.py --param eps_decay --map medium --episodes 10000
+python experiments/exp_hyperparams.py --param eps_min --map medium --episodes 10000
+python experiments/exp_rewards.py --map medium --episodes 10000
 
 # 5. Podglad gry nauczonego agenta
 python experiments/play.py --map small --agent q          # okno pygame
@@ -78,6 +80,9 @@ python experiments/play.py --map small --agent q --ascii  # w terminalu
 
 # 6. Animacja GIF postepu uczenia -> report/figures/learning_<mapa>.gif
 python experiments/record_gif.py --map small --checkpoints 0 100 500 3000
+
+# 7. Rysunek map -> report/figures/boards.png
+python experiments/draw_maps.py
 ```
 
 Wszystkie skrypty są deterministyczne dla podanych ziaren losowych.
