@@ -74,6 +74,43 @@
         "mean_ghosts_eaten_std": 0.6620921386030799,
         "n_models": 5
       }
+    },
+    "classic": {
+      "losowy": {
+        "mean_return": -471.06,
+        "std_return": 15.81633332982079,
+        "win_rate": 0.0,
+        "death_rate": 1.0,
+        "mean_length": 13.46,
+        "mean_food_eaten": 0.035333333333333335,
+        "mean_ghosts_eaten": 0.0,
+        "n_episodes": 200
+      },
+      "heurystyczny": {
+        "mean_return": 416.7,
+        "std_return": 734.956651782947,
+        "win_rate": 0.015,
+        "death_rate": 0.985,
+        "mean_length": 79.3,
+        "mean_food_eaten": 0.41350000000000003,
+        "mean_ghosts_eaten": 2.175,
+        "n_episodes": 200
+      },
+      "Q-learning": {
+        "mean_return": 160.952,
+        "win_rate": 0.0,
+        "death_rate": 1.0,
+        "mean_length": 95.678,
+        "mean_food_eaten": 0.34999166666666665,
+        "mean_ghosts_eaten": 1.3980000000000001,
+        "mean_return_std": 57.29151207639749,
+        "win_rate_std": 0.0,
+        "death_rate_std": 0.0,
+        "mean_length_std": 8.68051703529231,
+        "mean_food_eaten_std": 0.028799346539654543,
+        "mean_ghosts_eaten_std": 0.26018454988719064,
+        "n_models": 5
+      }
     }
   }
 }

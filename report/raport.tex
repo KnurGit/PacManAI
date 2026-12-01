@@ -124,7 +124,7 @@ Obserwacja jest kodowana jako jedna liczba całkowita (indeks wiersza Q-tablicy)
     s = \big((\text{dot\_dir}\cdot 16 + \text{danger})\cdot 16 + \text{walls}\big)\cdot 5 + \text{scared\_dir},
     \qquad s\in\{0,\dots,5119\}.
 \end{equation}
-Przestrzeń obserwacji liczy zatem $4\cdot16\cdot16\cdot5=5120$ elementów, przy czym w~praktyce osiągalna jest tylko jej niewielka część (około 180 obserwacji na mapie \code{small} i~około 460 na mapie \code{medium}), ponieważ kombinacje ścian są ograniczone kształtem labiryntu.
+Przestrzeń obserwacji liczy zatem $4\cdot16\cdot16\cdot5=5120$ elementów, przy czym w~praktyce osiągalna jest tylko jej niewielka część (około 180 obserwacji na mapie \code{small}, 460 na mapie \code{medium} i~630 na mapie \code{classic}), ponieważ kombinacje ścian są ograniczone kształtem labiryntu.
 
 Ponieważ różne stany środowiska mogą dawać tę samą obserwację (np. agent nie wie, ile kropek pozostało ani gdzie dokładnie znajduje się duch), problem widziany przez agenta jest w~ścisłym sensie \textit{częściowo obserwowalny} (POMDP). Przyjęto to uproszczenie świadomie: zwarta obserwacja umożliwia zastosowanie tabelarycznego Q-learningu i~uogólnianie wiedzy pomiędzy podobnymi sytuacjami w~różnych miejscach planszy. Konsekwencje tego wyboru zostaną przeanalizowane na podstawie wyników eksperymentów, w~szczególności epizodów zakończonych śmiercią agenta.
 
