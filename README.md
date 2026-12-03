@@ -68,12 +68,12 @@ python experiments/evaluate.py --maps small medium classic --episodes 200
 # 3. Zachowanie agenta po 0, 100, 500, 1000, 3000 epizodach -> report/figures/trajectories_<mapa>.png
 python experiments/trajectories.py --map small
 
-# 4. Hiperparametry i funkcja nagrody (mapa medium, 5 ziaren)
-python experiments/exp_hyperparams.py --param alpha --map medium --episodes 10000
-python experiments/exp_hyperparams.py --param gamma --map medium --episodes 10000
-python experiments/exp_hyperparams.py --param eps_decay --map medium --episodes 10000
-python experiments/exp_hyperparams.py --param eps_min --map medium --episodes 10000
-python experiments/exp_rewards.py --map medium --episodes 10000
+# 4. Hiperparametry i funkcja nagrody (mapa medium, 5 ziaren; przeprowadzone przy alpha 0.05)
+python experiments/exp_hyperparams.py --param alpha --map medium --episodes 10000 --alpha 0.05
+python experiments/exp_hyperparams.py --param gamma --map medium --episodes 10000 --alpha 0.05
+python experiments/exp_hyperparams.py --param eps_decay --map medium --episodes 10000 --alpha 0.05
+python experiments/exp_hyperparams.py --param eps_min --map medium --episodes 10000 --alpha 0.05
+python experiments/exp_rewards.py --map medium --episodes 10000 --alpha 0.05
 
 # 5. Podglad gry nauczonego agenta
 python experiments/play.py --map small --agent q          # okno pygame

@@ -29,11 +29,13 @@ def main():
     p.add_argument("--map", default="medium", choices=["small", "medium", "classic"])
     p.add_argument("--episodes", type=int, default=DEFAULT_CONFIG["episodes"])
     p.add_argument("--seeds", type=int, nargs="+", default=[0, 1, 2, 3, 4])
+    p.add_argument("--alpha", type=float, default=DEFAULT_CONFIG["alpha"],
+                   help="alpha konfiguracji bazowej (E3-E6 przeprowadzono przy 0.05)")
     p.add_argument("--jobs", type=int, default=os.cpu_count())
     a = p.parse_args()
 
     values = a.values or GRID[a.param]
-    base = dict(DEFAULT_CONFIG, map=a.map, episodes=a.episodes)
+    base = dict(DEFAULT_CONFIG, map=a.map, episodes=a.episodes, alpha=a.alpha)
     variants = {f"{SYMBOL[a.param]} = {v}": {a.param: v} for v in values}
 
     t0 = time.perf_counter()

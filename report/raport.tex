@@ -425,9 +425,348 @@ E7 -- zachowanie w~iteracjach & liczba epizodów uczenia (np. 0, 100, 500, 1000,
 
 \subsection*{Stan realizacji planu}
 
-Wszystkie skrypty potrzebne do przeprowadzenia eksperymentów E1--E7 zostały zaimplementowane (tab.~\ref{tab:skrypty}). Na obecnym etapie przeprowadzono eksperymenty E3--E6 na mapie \code{medium} oraz analizę epizodów zakończonych śmiercią (E7). Na podstawie eksperymentu E3 przyjęto nową wartość domyślną $\alpha=0{,}01$, dla której przeprowadzane jest uczenie na wszystkich trzech mapach (E1) i~końcowe porównanie z~agentami bazowymi (E2). Wyniki wszystkich eksperymentów zostaną przedstawione i~przeanalizowane w~rozdziałach ,,Wyniki'' oraz ,,Analiza i~wnioski''.
+Wszystkie skrypty potrzebne do przeprowadzenia eksperymentów E1--E7 zostały zaimplementowane (tab.~\ref{tab:skrypty}). Wszystkie zaplanowane eksperymenty zostały przeprowadzone. Eksperymenty E3--E6 wykonano na mapie \code{medium} przy $\alpha=0{,}05$; na podstawie eksperymentu E3 przyjęto nową wartość domyślną $\alpha=0{,}01$, przy której przeprowadzono uczenie na wszystkich trzech mapach (E1), końcowe porównanie z~agentami bazowymi (E2) oraz analizę zachowania i~śmierci agenta (E7). Wyniki przedstawiono w~rozdziale~\ref{sec:wyniki}, a~ich analizę -- w~rozdziale~\ref{sec:analiza}.
 
-% Rozdzialy 6-9 (wyniki, analiza, instrukcja uruchomienia, wsparcie AI) - kolejne etapy projektu
+% =====================================================================
+\section{Wyniki}
+\label{sec:wyniki}
+
+Wszystkie wyniki uzyskano przy parametrach domyślnych z~tab.~\ref{tab:parametry}, o~ile nie zaznaczono inaczej. Wyniki agenta Q-learning są średnią i~odchyleniem standardowym z~5 przebiegów uczenia (ziarna 0--4). Ewaluacje okresowe w~trakcie uczenia obejmują 50 epizodów testowych (ziarna od $100\,000$), a~końcowe porównanie agentów -- 200 epizodów testowych (ziarna od $500\,000$), na których nie dobierano parametrów.
+
+\subsection{Przebieg uczenia (E1)}
+
+Rysunki~\ref{fig:train-small}--\ref{fig:train-classic} przedstawiają przebieg uczenia na trzech mapach. Lewe wykresy pokazują zwrot w~epizodach uczenia (z~eksploracją), wygładzony średnią kroczącą ze 100 epizodów; prawe -- odsetek wygranych i~zebranych kropek polityki zachłannej w~ewaluacjach przeprowadzanych co 100 epizodów. Pasma wokół krzywych oznaczają $\pm$ jedno odchylenie standardowe między ziarnami. Czas uczenia oraz liczbę odwiedzonych obserwacji zestawiono w~tab.~\ref{tab:czasy}.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth]{figures/train_small.png}
+    \caption{Przebieg uczenia na mapie testowej \code{small} (3000 epizodów, 5 ziaren).}
+    \label{fig:train-small}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth]{figures/train_medium.png}
+    \caption{Przebieg uczenia na mapie \code{medium} ($10\,000$ epizodów, 5 ziaren).}
+    \label{fig:train-medium}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth]{figures/train_classic.png}
+    \caption{Przebieg uczenia na mapie \code{classic} ($20\,000$ epizodów, 5 ziaren).}
+    \label{fig:train-classic}
+\end{figure}
+
+\begin{table}[H]
+\centering
+\caption{Czas uczenia (jeden przebieg, procesor komputera osobistego, uczenie bez wyświetlania grafiki) i~pokrycie przestrzeni obserwacji.}
+\label{tab:czasy}
+\begin{tabular}{lcccc}
+\toprule
+Mapa & Epizody & Czas uczenia [s] & Odwiedzone obserwacje & Wygrane$^{1}$ [\%] \\
+\midrule
+\code{small}   & 3000      & 23  & 178--182 & $94{,}8\pm5{,}9$ \\
+\code{medium}  & $10\,000$ & 201 & 461--472 & $39{,}2\pm10{,}6$ \\
+\code{classic} & $20\,000$ & 278 & 574--626 & $0{,}0$ \\
+\bottomrule
+\end{tabular}
+
+\smallskip
+{\footnotesize $^{1}$ w~ostatniej ewaluacji okresowej (50 epizodów testowych), średnia $\pm$ odch. std. z~5 ziaren; czas -- średnia z~5 ziaren.}
+\end{table}
+
+\subsection{Zachowanie agenta w~kolejnych iteracjach uczenia (E7)}
+
+Rysunek~\ref{fig:traj} przedstawia trasę Pac-Mana w~tym samym epizodzie testowym, rozegranym polityką zachłanną po różnej liczbie epizodów uczenia (ziarno uczenia 0). Te same etapy w~postaci animacji zawiera plik \code{report/figures/learning\_small.gif}.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth]{figures/trajectories_small.png}
+    \caption{Trasa agenta (linia zielona) w~ustalonym epizodzie testowym na mapie \code{small} po 0, 100, 500, 1000 i~3000 epizodach uczenia; czerwony kwadrat -- duch w~chwili zakończenia epizodu.}
+    \label{fig:traj}
+\end{figure}
+
+\subsection{Porównanie z~agentami bazowymi (E2)}
+
+Wyniki końcowego porównania zestawiono w~tab.~\ref{tab:porownanie}. W~celu sprawdzenia, czy różnice między agentem Q-learning a~agentem heurystycznym nie są przypadkowe, dla odsetka wygranych i~odsetka zebranych kropek przeprowadzono test $t$ dla jednej próby: wyniki pięciu nauczonych agentów porównano z~wynikiem agenta heurystycznego (tab.~\ref{tab:ttest}). Różnicę uznano za istotną, gdy $|t|$ przekracza wartość krytyczną $t_{0{,}975;\,4}=2{,}776$ (poziom istotności $0{,}05$). Test pomija zmienność wyniku samego agenta heurystycznego (jest on traktowany jako wartość odniesienia), dlatego jego wynik należy traktować jako przybliżony.
+
+\begin{table}[H]
+\centering
+\small
+\caption{Porównanie agentów na 200 epizodach testowych. Q-learning: średnia $\pm$ odchylenie standardowe z~5 nauczonych agentów. ,,Duchy'' -- średnia liczba zjedzonych duchów na epizod.}
+\label{tab:porownanie}
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{llcccccc}
+\toprule
+Mapa & Agent & Śr. zwrot & Wygrane [\%] & Śmierci [\%] & Dł. ep. & Kropki [\%] & Duchy \\
+\midrule
+\code{small} & losowy       & $-468{,}7$ & $0{,}0$ & $100{,}0$ & $12{,}8$ & $13{,}8$ & $0{,}03$ \\
+             & heurystyczny & $916{,}7$ & $78{,}5$ & $21{,}5$ & $47{,}1$ & $93{,}7$ & $1{,}85$ \\
+             & Q-learning   & $972{,}2$ & $\mathbf{96{,}9}\pm3{,}5$ & $1{,}6$ & $69{,}0$ & $\mathbf{99{,}6}$ & $1{,}18$ \\
+\midrule
+\code{medium} & losowy       & $-472{,}0$ & $0{,}0$ & $100{,}0$ & $12{,}5$ & $5{,}1$ & $0{,}02$ \\
+              & heurystyczny & $1224{,}7$ & $\mathbf{35{,}0}$ & $65{,}0$ & $109{,}6$ & $77{,}1$ & $4{,}25$ \\
+              & Q-learning   & $670{,}8$ & $29{,}7\pm8{,}5$ & $70{,}2$ & $150{,}2$ & $\mathbf{81{,}4}\pm4{,}6$ & $1{,}76$ \\
+\midrule
+\code{classic} & losowy       & $-472{,}0$ & $0{,}0$ & $100{,}0$ & $13{,}3$ & $3{,}4$ & $0{,}00$ \\
+               & heurystyczny & $523{,}8$ & $\mathbf{4{,}0}$ & $96{,}0$ & $89{,}8$ & $\mathbf{46{,}6}$ & $2{,}29$ \\
+               & Q-learning   & $207{,}6$ & $0{,}0$ & $100{,}0$ & $89{,}7$ & $36{,}5\pm3{,}6$ & $1{,}50$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[H]
+\centering
+\caption{Test $t$: Q-learning (5 agentów) względem agenta heurystycznego.}
+\label{tab:ttest}
+\begin{tabular}{llcc}
+\toprule
+Mapa & Miara & $t$ & Różnica \\
+\midrule
+\code{small}   & odsetek wygranych & $10{,}61$ & istotna (na korzyść Q-learning) \\
+\code{small}   & odsetek kropek    & $36{,}47$ & istotna (na korzyść Q-learning) \\
+\code{medium}  & odsetek wygranych & $-1{,}24$ & nieistotna \\
+\code{medium}  & odsetek kropek    & $1{,}89$  & nieistotna \\
+\code{classic} & odsetek kropek    & $-5{,}67$ & istotna (na korzyść heurystyki) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Na mapie \code{classic} test dla odsetka wygranych nie został przeprowadzony, ponieważ wszystkie nauczone agenty uzyskały wynik $0\%$ (zerowa wariancja).
+
+\subsection{Wpływ parametrów uczenia (E3--E5)}
+
+Eksperymenty E3--E6 przeprowadzono na mapie \code{medium} ($10\,000$ epizodów, 5 ziaren na wariant). Konfiguracją bazową była konfiguracja domyślna obowiązująca w~chwili przeprowadzania eksperymentów, tj. z~$\alpha=0{,}05$; wartość $\alpha=0{,}01$ przyjęto jako domyślną dopiero na podstawie wyniku eksperymentu E3. Każdy parametr zmieniano niezależnie, przy pozostałych parametrach bazowych. Tabela~\ref{tab:hp} podaje wyniki ostatniej ewaluacji okresowej (po $10\,000$ epizodach), a~rysunki~\ref{fig:hp-alpha}--\ref{fig:hp-epsmin} -- odsetek wygranych w~kolejnych ewaluacjach.
+
+\begin{table}[H]
+\centering
+\caption{Wpływ parametrów na wynik na mapie \code{medium} (ostatnia ewaluacja, 50 epizodów testowych, średnia $\pm$ odch. std. z~5 ziaren). Pogrubiono najlepszy wynik w~każdym eksperymencie; $^{*}$ -- wartość bazowa.}
+\label{tab:hp}
+\begin{tabular}{llccc}
+\toprule
+Eksperyment & Wartość & Wygrane [\%] & Kropki [\%] & Dł. epizodu \\
+\midrule
+E3 -- $\alpha$ & $0{,}01$ & $\mathbf{39{,}2}\pm10{,}6$ & $84{,}4$ & $158{,}1$ \\
+ & $0{,}02$ & $25{,}6\pm12{,}6$ & $77{,}6$ & $148{,}5$ \\
+ & $0{,}05^{*}$ & $28{,}8\pm8{,}2$ & $81{,}1$ & $155{,}6$ \\
+ & $0{,}1$ & $4{,}0\pm2{,}8$ & $67{,}4$ & $171{,}2$ \\
+ & $0{,}2$ & $2{,}8\pm3{,}9$ & $54{,}8$ & $149{,}3$ \\
+\midrule
+E4 -- $\gamma$ & $0{,}5$ & $\mathbf{30{,}8}\pm13{,}4$ & $84{,}1$ & $132{,}5$ \\
+ & $0{,}8$ & $28{,}8\pm15{,}0$ & $83{,}3$ & $138{,}7$ \\
+ & $0{,}9$ & $29{,}2\pm7{,}7$ & $81{,}5$ & $141{,}7$ \\
+ & $0{,}95^{*}$ & $28{,}8\pm8{,}2$ & $81{,}1$ & $155{,}6$ \\
+ & $0{,}99$ & $21{,}6\pm11{,}3$ & $79{,}5$ & $177{,}0$ \\
+\midrule
+E5 -- spadek $d$ & $0{,}99$ & $22{,}0\pm10{,}8$ & $77{,}5$ & $159{,}3$ \\
+ & $0{,}995$ & $20{,}0\pm10{,}2$ & $76{,}6$ & $162{,}7$ \\
+ & $0{,}998^{*}$ & $28{,}8\pm8{,}2$ & $81{,}1$ & $155{,}6$ \\
+ & $0{,}999$ & $24{,}8\pm13{,}7$ & $78{,}2$ & $160{,}0$ \\
+ & $0{,}9995$ & $\mathbf{29{,}2}\pm13{,}0$ & $81{,}2$ & $156{,}0$ \\
+\midrule
+E5 -- $\varepsilon_{\min}$ & $0{,}001$ & $20{,}8\pm8{,}6$ & $79{,}3$ & $161{,}2$ \\
+ & $0{,}01^{*}$ & $\mathbf{28{,}8}\pm8{,}2$ & $81{,}1$ & $155{,}6$ \\
+ & $0{,}05$ & $17{,}6\pm7{,}7$ & $77{,}9$ & $168{,}5$ \\
+ & $0{,}1$ & $12{,}0\pm11{,}3$ & $73{,}6$ & $160{,}8$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.85\textwidth]{figures/hp_alpha_medium.png}
+    \caption{Odsetek wygranych w~kolejnych ewaluacjach dla różnych wartości $\alpha$ (mapa \code{medium}).}
+    \label{fig:hp-alpha}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.85\textwidth]{figures/hp_gamma_medium.png}
+    \caption{Odsetek wygranych w~kolejnych ewaluacjach dla różnych wartości $\gamma$ (mapa \code{medium}).}
+    \label{fig:hp-gamma}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.85\textwidth]{figures/hp_eps_decay_medium.png}
+    \caption{Odsetek wygranych w~kolejnych ewaluacjach dla różnych współczynników spadku $\varepsilon$ (mapa \code{medium}).}
+    \label{fig:hp-decay}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.85\textwidth]{figures/hp_eps_min_medium.png}
+    \caption{Odsetek wygranych w~kolejnych ewaluacjach dla różnych wartości $\varepsilon_{\min}$ (mapa \code{medium}).}
+    \label{fig:hp-epsmin}
+\end{figure}
+
+\subsection{Wpływ funkcji nagrody (E6)}
+
+Wyniki dla wariantów funkcji nagrody przedstawiono w~tab.~\ref{tab:nagrody} i~na rys.~\ref{fig:rewards}. Zwroty nie są porównywane, ponieważ zależą bezpośrednio od wartości nagród.
+
+\begin{table}[H]
+\centering
+\caption{Wpływ funkcji nagrody na mapie \code{medium} (ostatnia ewaluacja, 50 epizodów testowych, 5 ziaren, $\alpha=0{,}05$).}
+\label{tab:nagrody}
+\begin{tabular}{lcccc}
+\toprule
+Wariant & Wygrane [\%] & Śmierci [\%] & Dł. epizodu & Kropki [\%] \\
+\midrule
+domyślna & $\mathbf{28{,}8}\pm8{,}2$ & $71{,}2$ & $155{,}6$ & $81{,}1$ \\
+bez kary za krok & $17{,}6\pm8{,}1$ & $80{,}8$ & $166{,}3$ & $73{,}5$ \\
+mała kara za śmierć ($-100$) & $22{,}0\pm8{,}8$ & $77{,}6$ & $156{,}2$ & $81{,}2$ \\
+duża kara za śmierć ($-1000$) & $4{,}4\pm8{,}8$ & $91{,}2$ & $175{,}1$ & $64{,}8$ \\
+bez nagrody za wygraną & $26{,}4\pm11{,}8$ & $72{,}8$ & $162{,}6$ & $81{,}4$ \\
+kara za ścianę ($-5$) & $18{,}8\pm4{,}8$ & $81{,}2$ & $146{,}9$ & $76{,}0$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.9\textwidth]{figures/rewards_medium.png}
+    \caption{Odsetek wygranych w~kolejnych ewaluacjach dla wariantów funkcji nagrody (mapa \code{medium}).}
+    \label{fig:rewards}
+\end{figure}
+
+\subsection{Analiza epizodów zakończonych śmiercią (E7)}
+
+Dla każdej śmierci zbadano obserwację z~ostatniego kroku przed złapaniem i~przypisano śmierć do jednej z~trzech kategorii: \textit{osaczenie} (każdy ruch niewchodzący w~ścianę miał ustawiony bit zagrożenia), \textit{ryzykowny ruch} (agent wybrał ruch oznaczony jako niebezpieczny, choć miał ruch bezpieczny) oraz \textit{niewykryte zagrożenie} (wybrany ruch nie był oznaczony jako niebezpieczny). Analizę przeprowadzono na 200 epizodach testowych dla każdego z~5 agentów Q-learning oraz dla agenta heurystycznego (tab.~\ref{tab:smierci}, rys.~\ref{fig:deaths}). Rysunek~\ref{fig:deaths-maps} przedstawia miejsca śmierci agenta Q-learning.
+
+\begin{table}[H]
+\centering
+\caption{Przyczyny śmierci agentów (skrypt \code{analyze\_deaths.py}).}
+\label{tab:smierci}
+\begin{tabular}{llcccc}
+\toprule
+Mapa & Agent & Śmierci & Osaczenie [\%] & Niewykryte$^{1}$ [\%] & Kropki$^{2}$ [\%] \\
+\midrule
+\code{medium}  & Q-learning   & 702 / 1000 & $98{,}0$ & $2{,}0$ & $73{,}5$ \\
+               & heurystyczny & 130 / 200  & $91{,}5$ & $8{,}5$ & $64{,}7$ \\
+\code{classic} & Q-learning   & 1000 / 1000 & $99{,}5$ & $0{,}0$ & $36{,}5$ \\
+               & heurystyczny & 192 / 200  & $99{,}5$ & $0{,}5$ & $44{,}4$ \\
+\bottomrule
+\end{tabular}
+
+\smallskip
+{\footnotesize $^{1}$ niewykryte zagrożenie; $^{2}$ średni odsetek zebranych kropek w~chwili śmierci.}
+\end{table}
+
+Kategoria ,,ryzykowny ruch'' wystąpiła tylko w~$0{,}5\%$ śmierci agenta Q-learning na mapie \code{classic}; w~pozostałych przypadkach nie wystąpiła wcale.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.85\textwidth]{figures/deaths_categories.png}
+    \caption{Udział kategorii przyczyn śmierci.}
+    \label{fig:deaths}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.43\textwidth]{figures/deaths_map_medium.png}\hfill
+    \includegraphics[width=0.55\textwidth]{figures/deaths_map_classic.png}
+    \caption{Miejsca śmierci agenta Q-learning na mapach \code{medium} (z~lewej) i~\code{classic} (z~prawej); wielkość koła jest proporcjonalna do liczby śmierci na danym polu.}
+    \label{fig:deaths-maps}
+\end{figure}
+
+% =====================================================================
+\section{Analiza i~wnioski}
+\label{sec:analiza}
+
+\subsection{Czy agent uczący się działa lepiej niż agent bazowy?}
+
+Na wszystkich mapach agent Q-learning jest zdecydowanie lepszy od agenta losowego, który ginie średnio po 12--13 krokach i~zbiera kilka procent kropek. Porównanie z~agentem heurystycznym, korzystającym z~tej samej obserwacji, zależy od mapy:
+\begin{itemize}
+    \item na mapie testowej \code{small} agent Q-learning jest istotnie lepszy: wygrywa w~$96{,}9\%$ epizodów (heurystyka: $78{,}5\%$) i~ginie w~$1{,}6\%$ (heurystyka: $21{,}5\%$),
+    \item na mapie \code{medium} różnice nie są istotne statystycznie -- agent Q-learning wygrywa nieco rzadziej ($29{,}7\%$ wobec $35{,}0\%$), lecz zbiera nieco więcej kropek ($81{,}4\%$ wobec $77{,}1\%$); oba agenty osiągają zatem porównywalny poziom,
+    \item na mapie \code{classic} agent heurystyczny zbiera istotnie więcej kropek ($46{,}6\%$ wobec $36{,}5\%$), a~żaden z~agentów praktycznie nie kończy planszy.
+\end{itemize}
+Przyjęte w~rozdz.~2.2 kryterium skuteczności (wyższy odsetek wygranych niż agent heurystyczny) zostało więc spełnione na mapie \code{small}, natomiast na mapach trudniejszych agent uczący się osiąga wynik porównywalny z~regułami zaprojektowanymi ręcznie (\code{medium}) albo od nich gorszy (\code{classic}).
+
+Niższy średni zwrot agenta Q-learning na mapach \code{medium} i~\code{classic} wynika przede wszystkim z~mniejszej liczby zjedzonych duchów ($1{,}76$ wobec $4{,}25$ na mapie \code{medium}) -- agent heurystyczny ma regułę nakazującą gonić przestraszonego ducha, natomiast agent Q-learning nauczył się robić to rzadziej -- oraz z~dłuższych epizodów, w~których kara za krok sumuje się do większej wartości.
+
+\subsection{Jak zmieniało się zachowanie agenta w~trakcie uczenia?}
+
+Na wszystkich mapach uczenie przebiega w~dwóch fazach (rys.~\ref{fig:train-small}--\ref{fig:train-classic}). W~pierwszej, trwającej do około 2000 epizodów, szybko rośnie odsetek zebranych kropek -- agent uczy się poruszać w~stronę kropek i~unikać ścian. W~drugiej fazie powoli rośnie odsetek wygranych: agent uczy się unikać sytuacji prowadzących do śmierci w~końcowej części epizodu, gdy kropek jest mało, a~droga do nich jest długa. Na mapie \code{medium} odsetek wygranych stabilizuje się po około 6000 epizodach na poziomie około $38\%$. Rysunek~\ref{fig:traj} ilustruje ten przebieg na mapie testowej: przed uczeniem agent ginie po 11 krokach, po 100 epizodach zbiera część kropek, po czym zostaje złapany, a~od 500 epizodów wygrywa ten sam epizod testowy; po 1000 epizodach trasa się już nie zmienia.
+
+\subsection{Które elementy środowiska były najtrudniejsze?}
+
+Najtrudniejszym elementem okazało się unikanie osaczenia przez kilka duchów jednocześnie. Analiza śmierci (tab.~\ref{tab:smierci}) pokazuje, że $98$--$99{,}5\%$ śmierci agenta Q-learning następuje w~sytuacji, w~której każdy dostępny ruch prowadzi w~stronę ducha; agent prawie nigdy nie ginie wskutek wybrania ruchu oznaczonego jako niebezpieczny, mimo dostępności ruchu bezpiecznego. Błąd następuje zatem kilka kroków wcześniej -- agent wchodzi w~korytarz, z~którego nie ma ucieczki, ponieważ jego obserwacja opisuje zagrożenie tylko jeden krok naprzód. Ten sam problem dotyczy agenta heurystycznego ($91{,}5$--$99{,}5\%$ śmierci przez osaczenie). Miejsca śmierci (rys.~\ref{fig:deaths-maps}) koncentrują się na skrzyżowaniach centralnego korytarza mapy \code{medium}, w~pobliżu pozycji startowych duchów, oraz w~narożnikach zewnętrznego korytarza mapy \code{classic}, gdzie Pac-Man może zostać zablokowany z~dwóch stron. Trudność rośnie wraz z~liczbą duchów: na mapie \code{classic} trzy duchy osaczają agenta niemal w~każdym epizodzie, zanim zbierze on połowę kropek.
+
+\subsection{Czy funkcja nagrody działała zgodnie z~oczekiwaniami?}
+
+Domyślna funkcja nagrody dała najlepszy odsetek wygranych spośród badanych wariantów (tab.~\ref{tab:nagrody}). Usunięcie kary za krok wydłużyło epizody i~zmniejszyło odsetek wygranych do $17{,}6\%$, co potwierdza jej rolę w~zniechęcaniu do krążenia bez celu. Zgodnie z~ryzykiem opisanym w~rozdz.~3.4 zbyt wysoka kara za śmierć ($-1000$) wywołała zachowanie niepożądane: agent stał się nadmiernie ostrożny, epizody wydłużyły się do $175$ kroków, zebrane kropki spadły do $64{,}8\%$, a~odsetek wygranych -- do $4{,}4\%$. Brak nagrody za wygraną zmienił wynik w~niewielkim stopniu ($26{,}4\%$), co oznacza, że agent kończy planszę głównie dzięki nagrodom za kropki, a~nie dzięki rzadko obserwowanej nagrodzie końcowej. Różnice między wariantami domyślnym, ,,bez nagrody za wygraną'' i~,,mała kara za śmierć'' mieszczą się w~zakresie odchylenia standardowego między ziarnami, dlatego nie należy ich traktować jako rozstrzygających.
+
+\subsection{Wpływ parametrów uczenia}
+
+Najsilniejszy wpływ na wynik ma współczynnik uczenia $\alpha$ (tab.~\ref{tab:hp}, rys.~\ref{fig:hp-alpha}): dla $\alpha\geq0{,}1$ odsetek wygranych spada poniżej $5\%$, a~dla $\alpha=0{,}01$ jest najwyższy przez niemal cały przebieg uczenia. Przejścia środowiska są silnie losowe, a~obserwacja agenta niepełna, więc ten sam wybór akcji raz kończy się nagrodą, a~raz śmiercią; duże $\alpha$ powoduje, że pojedynczy taki epizod znacząco zmienia wartość $Q$, przez co polityka nie stabilizuje się. Współczynnik dyskontowania $\gamma$ w~zakresie $0{,}5$--$0{,}95$ ma niewielki wpływ, a~dopiero $\gamma=0{,}99$ wyraźnie pogarsza wynik. Za szybki spadek $\varepsilon$ ($d\leq0{,}995$) skraca fazę eksploracji i~obniża wynik, a~zbyt duża wartość $\varepsilon_{\min}$ ($0{,}05$--$0{,}1$) powoduje, że agent w~końcowej fazie uczenia często wykonuje losowe ruchy prowadzące do śmierci, co zaniża szacowane wartości akcji.
+
+Wynik dla $\alpha=0{,}01$ na epizodach użytych przy doborze parametrów ($39{,}2\%$) jest wyższy niż na osobnych epizodach testowych ($29{,}7\%$, tab.~\ref{tab:porownanie}). Różnica ta wynika z~losowości ocen opartych na 50 epizodach i~z~doboru najlepszego wariantu na tych samych epizodach, na których był oceniany; potwierdza to zasadność oceny końcowej na osobnym zbiorze epizodów. Należy również zaznaczyć, że parametry badano niezależnie, przy $\alpha=0{,}05$, a~wartość $\alpha=0{,}01$ przyjęto dopiero po zakończeniu badania -- interakcje między parametrami (np. optymalne $\gamma$ przy $\alpha=0{,}01$) nie zostały zbadane.
+
+\subsection{Przypadki niepożądanego zachowania agenta}
+
+\begin{itemize}
+    \item \textbf{Wydłużone, zachowawcze trasy.} Agent Q-learning rozgrywa dłuższe epizody niż agent heurystyczny ($69$ wobec $47$ kroków na mapie \code{small}, $150$ wobec $110$ na mapie \code{medium}). Omija duchy dłuższą drogą, co wydłuża czas przebywania na planszy i~zwiększa ryzyko osaczenia.
+    \item \textbf{Rezygnacja z~polowania na duchy.} Agent zjada wyraźnie mniej przestraszonych duchów niż agent heurystyczny, mimo wysokiej nagrody ($+200$). Możliwą przyczyną jest to, że obserwacja nie zawiera czasu pozostałego do końca działania dużej kropki, więc gonienie ducha bywa dla agenta ryzykowne -- duch może w~każdej chwili wrócić do trybu pościgu w~pobliżu Pac-Mana.
+    \item \textbf{Nadmierna ostrożność przy dużej karze za śmierć} -- opisana w~eksperymencie E6.
+\end{itemize}
+
+\subsection{Ograniczenia rozwiązania}
+
+\begin{itemize}
+    \item \textbf{Obserwacja lokalna.} Cecha \code{danger} opisuje zagrożenie tylko jeden krok naprzód i~nie rozróżnia korytarza bez wyjścia od korytarza z~drogą ucieczki. Analiza śmierci pokazuje, że jest to główna przyczyna porażek, a~tabelaryczny Q-learning nie może tego zrekompensować, ponieważ różne sytuacje na planszy dają tę samą obserwację.
+    \item \textbf{Brak uogólnienia.} Q-tablica nie uogólnia wiedzy na obserwacje nieodwiedzone w~trakcie uczenia; agent musi być uczony osobno dla każdej mapy.
+    \item \textbf{Uproszczone środowisko.} Jedna, wspólna strategia duchów, jedno życie, brak tuneli i~zmian trybu duchów sprawiają, że wyniki nie przenoszą się bezpośrednio na oryginalną grę.
+    \item \textbf{Liczba powtórzeń.} Pięć ziaren daje odchylenie standardowe odsetka wygranych rzędu $8$--$13$ punktów procentowych na mapie \code{medium}, przez co mniejsze różnice między wariantami nie są rozstrzygające.
+\end{itemize}
+
+\subsection{Podsumowanie i~kierunki rozwoju}
+
+Zaimplementowane środowisko i~agent Q-learning działają poprawnie: agent uczy się zbierać kropki i~unikać duchów na wszystkich mapach, a~na mapie testowej osiąga niemal $97\%$ wygranych. Wyniki są w~pełni powtarzalne -- uczenie i~ewaluacja przeprowadzone niezależnie na dwóch komputerach dały identyczne wartości. Na trudniejszych mapach skuteczność ogranicza przede wszystkim lokalna obserwacja, a~nie sam algorytm uczenia. Naturalnymi kierunkami rozwoju są: rozszerzenie obserwacji o~informację o~drogach ucieczki (np. liczbę pól osiągalnych przed duchem w~każdym kierunku), zastąpienie Q-tablicy aproksymatorem funkcji wartości (np. siecią neuronową w~algorytmie DQN) operującym na pełniejszym opisie planszy oraz zbadanie interakcji między parametrami uczenia.
+
+% =====================================================================
+\section{Instrukcja uruchomienia}
+
+Projekt wymaga Pythona w~wersji 3.10 lub nowszej. Instalacja od czystego repozytorium (Windows, PowerShell):
+
+\begin{verbatim}
+git clone https://github.com/KnurGit/PacManAI.git
+cd PacManAI
+python -m venv .venv
+.venv\Scripts\activate
+pip install -r requirements.txt
+\end{verbatim}
+
+W~systemach Linux i~macOS środowisko aktywuje się poleceniem \code{source .venv/bin/activate}. Jeżeli PowerShell blokuje aktywację środowiska, należy wcześniej wykonać \code{Set-ExecutionPolicy -Scope CurrentUser RemoteSigned}.
+
+Podgląd gry nauczonego agenta (nauczone Q-tablice znajdują się w~repozytorium):
+\begin{verbatim}
+python experiments/play.py --map small --agent q
+python experiments/play.py --map medium --agent heuristic
+python experiments/play.py --map classic --agent q --ascii
+\end{verbatim}
+
+Odtworzenie wszystkich wyników raportu:
+\begin{verbatim}
+python experiments/train.py --map small --episodes 3000
+python experiments/train.py --map medium --episodes 10000
+python experiments/train.py --map classic --episodes 20000
+python experiments/evaluate.py --maps small medium classic
+python experiments/exp_hyperparams.py --param alpha --map medium
+    --episodes 10000 --alpha 0.05
+    (analogicznie: --param gamma, eps_decay, eps_min)
+python experiments/exp_rewards.py --map medium --episodes 10000
+    --alpha 0.05
+python experiments/analyze_deaths.py --maps medium classic
+python experiments/trajectories.py --map small
+python experiments/record_gif.py --map small
+python experiments/draw_maps.py
+\end{verbatim}
+
+Eksperymenty E3--E6 zostały przeprowadzone przy $\alpha=0{,}05$, czyli wartości domyślnej obowiązującej w~chwili ich przeprowadzania; aby je odtworzyć, należy dodać do poleceń opcję \code{--alpha 0.05} (np. \code{exp\_rewards.py --map medium --episodes 10000 --alpha 0.05}). Wyniki liczbowe (pełna konfiguracja, metryki każdego epizodu, czasy wykonania) zapisywane są w~katalogu \code{results}, nauczone Q-tablice w~katalogu \code{models}, a~wykresy i~animacja w~katalogu \code{report/figures}. Wszystkie skrypty są deterministyczne dla podanych ziaren losowych. Uczenie wszystkich trzech map trwa łącznie około 40 minut, a~eksperymenty E3--E6 -- około 75 minut (przy równoległym wykorzystaniu wszystkich rdzeni procesora).
+
+% Rozdzial 9 (wsparcie AI) - w raporcie koncowym
 \setcounter{section}{9}
 % =====================================================================
 \section{Literatura}
