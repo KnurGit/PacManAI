@@ -94,7 +94,7 @@ DEFAULT_CONFIG = {
     "map": "small",
     "episodes": 3000,
     "seed": 0,
-    "alpha": 0.05,
+    "alpha": 0.01,
     "gamma": 0.95,
     "eps_start": 1.0,
     "eps_min": 0.01,

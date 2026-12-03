@@ -228,6 +228,7 @@ PacManAI/
 |   |-- exp_rewards.py       wplyw funkcji nagrody
 |   |-- record_gif.py        animacja postepu uczenia
 |   |-- draw_maps.py         rysunek map
+|   |-- analyze_deaths.py    analiza przyczyn smierci agenta
 |   `-- play.py              podglad gry (pygame lub terminal)
 |-- results/                 wyniki (JSON)
 |-- models/                  nauczone Q-tablice (.npy)
@@ -302,7 +303,7 @@ gdzie $k$ jest numerem epizodu, a~$d$ -- współczynnikiem spadku. Domyślne war
 \toprule
 Parametr & Wartość \\
 \midrule
-współczynnik uczenia $\alpha$ & $0{,}05$ \\
+współczynnik uczenia $\alpha$ & $0{,}01$ \\
 współczynnik dyskontowania $\gamma$ & $0{,}95$ \\
 początkowe $\varepsilon$ & $1{,}0$ \\
 minimalne $\varepsilon_{\min}$ & $0{,}01$ \\
@@ -313,7 +314,7 @@ ewaluacja: co ile epizodów / liczba epizodów testowych & $100$ / $50$ \\
 \end{tabular}
 \end{table}
 
-Przy tych wartościach $\varepsilon$ osiąga minimum po około $2300$ epizodach ($0{,}998^{2300}\approx0{,}01$). Wartości $\alpha=0{,}05$ i~$\varepsilon_{\min}=0{,}01$ wybrano na podstawie wstępnych prób na mapie \code{medium} (3 ziarna, $10\,000$ epizodów): w~pierwszej wersji projektu przyjęto $\alpha=0{,}1$ i~$\varepsilon_{\min}=0{,}05$, a~zmniejszenie obu wartości zwiększyło odsetek wygranych polityki zachłannej. Mniejsze $\alpha$ ogranicza wpływ pojedynczych, silnie losowych epizodów (np. nagłej śmierci) na wartości $Q$, a~mniejsze $\varepsilon_{\min}$ sprawia, że w~końcowej fazie uczenia agent rzadziej wykonuje losowe ruchy prowadzące do śmierci, przez co uczy się wartości bliższych polityce zachłannej. Systematyczne zbadanie wpływu tych parametrów jest przedmiotem eksperymentów E3--E5.
+Przy tych wartościach $\varepsilon$ osiąga minimum po około $2300$ epizodach ($0{,}998^{2300}\approx0{,}01$). Wartości parametrów ustalono w~dwóch krokach. W~pierwszej wersji projektu przyjęto $\alpha=0{,}1$ i~$\varepsilon_{\min}=0{,}05$; wstępne próby na mapie \code{medium} wykazały, że zmniejszenie obu wartości (do $\alpha=0{,}05$ i~$\varepsilon_{\min}=0{,}01$) zwiększa odsetek wygranych polityki zachłannej. Następnie w~eksperymencie E3 (rozdz.~\ref{sec:plan}) porównano pięć wartości $\alpha$; najlepszy wynik uzyskano dla $\alpha=0{,}01$, co potwierdziła ocena na osobnym zbiorze epizodów testowych, i~ta wartość została przyjęta jako domyślna. Mniejsze $\alpha$ ogranicza wpływ pojedynczych, silnie losowych epizodów (np. nagłej śmierci) na wartości $Q$, a~mniejsze $\varepsilon_{\min}$ sprawia, że w~końcowej fazie uczenia agent rzadziej wykonuje losowe ruchy prowadzące do śmierci, przez co uczy się wartości bliższych polityce zachłannej.
 
 Implementację agenta przedstawiono na listingu~\ref{lst:qagent}.
 
@@ -338,7 +339,7 @@ Pętla uczenia znajduje się w~pliku \code{training.py}. Podstawową funkcją je
     \item \textbf{Linie 25--32} -- zwrócenie metryk epizodu: zwrotu, długości, informacji o~wygranej i~śmierci, odsetka zebranych kropek oraz liczby zjedzonych duchów.
 \end{itemize}
 
-Funkcja \code{evaluate()} (linie 35--45) rozgrywa zadaną liczbę epizodów polityką zachłanną, bez eksploracji i~bez uczenia, a~funkcja \code{summarize()} (linie 48--59) uśrednia ich metryki. Przed ewaluacją zapamiętywany jest stan generatora liczb losowych agenta (linia 41), a~po jej zakończeniu przywracany (linia 44). Bez tego losowe rozstrzyganie remisów podczas ewaluacji zużywałoby liczby losowe agenta i~zmieniało dalszy przebieg uczenia, a~więc wynik uczenia zależałby od częstotliwości ewaluacji. Epizody testowe mają stałe ziarna losowe (od $100\,000$ wzwyż), różne od ziaren epizodów uczenia, dzięki czemu kolejne ewaluacje -- oraz różni agenci -- są oceniani na identycznych rozgrywkach.
+Funkcja \code{evaluate()} (linie 35--45) rozgrywa zadaną liczbę epizodów polityką zachłanną, bez eksploracji i~bez uczenia, a~funkcja \code{summarize()} (linie 48--59) uśrednia ich metryki. Przed ewaluacją zapamiętywany jest stan generatora liczb losowych agenta (linia 41), a~po jej zakończeniu przywracany (linia 44). Bez tego losowe rozstrzyganie remisów podczas ewaluacji zużywałoby liczby losowe agenta i~zmieniało dalszy przebieg uczenia, a~więc wynik uczenia zależałby od częstotliwości ewaluacji. Epizody testowe mają stałe ziarna losowe, różne od ziaren epizodów uczenia, dzięki czemu kolejne ewaluacje -- oraz różni agenci -- są oceniani na identycznych rozgrywkach. Ewaluacje okresowe w~trakcie uczenia (także w~eksperymentach E3--E6) korzystają z~ziaren od $100\,000$ wzwyż, natomiast końcowe porównanie agentów (skrypt \code{evaluate.py}) -- z~ziaren od $500\,000$ wzwyż. Rozdzielenie tych zbiorów zapobiega sytuacji, w~której parametry dobrane na podstawie wyników na danych epizodach są następnie oceniane na tych samych epizodach, co zawyżałoby ocenę.
 
 Funkcja \code{train()} (listing~\ref{lst:train}) realizuje pełny proces uczenia dla jednej konfiguracji.
 
@@ -365,12 +366,13 @@ Eksperymenty uruchamiane są skryptami z~katalogu \code{experiments} (tab.~\ref{
 Skrypt & Zadanie \\
 \midrule
 \code{train.py} & uczenie na wybranej mapie dla kilku ziaren, zapis Q-tablic, krzywe uczenia (średnia i~odchylenie standardowe po ziarnach) \\
-\code{evaluate.py} & porównanie agenta Q-learning z~agentem losowym i~heurystycznym na tych samych epizodach testowych \\
+\code{evaluate.py} & porównanie agenta Q-learning z~agentem losowym i~heurystycznym na tych samych epizodach testowych (osobnych względem epizodów użytych przy doborze parametrów) \\
 \code{trajectories.py} & trasa agenta w~ustalonym epizodzie testowym po kolejnych etapach uczenia \\
 \code{exp\_hyperparams.py} & wpływ wybranego parametru ($\alpha$, $\gamma$, $d$, $\varepsilon_{\min}$) przy pozostałych parametrach domyślnych \\
 \code{exp\_rewards.py} & wpływ wariantów funkcji nagrody \\
 \code{record\_gif.py} & animacja GIF pokazująca ten sam epizod rozegrany po różnej liczbie epizodów uczenia \\
 \code{draw\_maps.py} & rysunek map w~stanie początkowym (rys.~\ref{fig:plansza}) \\
+\code{analyze\_deaths.py} & analiza epizodów zakończonych śmiercią: przyczyny (kategorie) i~miejsca śmierci agenta \\
 \code{play.py} & podgląd gry wybranego agenta w~oknie biblioteki pygame~\cite{pygame} lub w~terminalu \\
 \bottomrule
 \end{tabular}
@@ -423,7 +425,7 @@ E7 -- zachowanie w~iteracjach & liczba epizodów uczenia (np. 0, 100, 500, 1000,
 
 \subsection*{Stan realizacji planu}
 
-Wszystkie skrypty potrzebne do przeprowadzenia eksperymentów E1--E7 zostały zaimplementowane (tab.~\ref{tab:skrypty}). Na obecnym etapie przeprowadzono uczenie przy parametrach domyślnych na wszystkich trzech mapach (E1) oraz porównanie z~agentami bazowymi (E2); ich wyniki zostaną przedstawione i~przeanalizowane w~rozdziale ,,Wyniki''. Do przeprowadzenia pozostają: eksperymenty E3--E6 dotyczące parametrów i~funkcji nagrody oraz analiza zachowania agenta w~kolejnych iteracjach i~epizodów zakończonych śmiercią (E7).
+Wszystkie skrypty potrzebne do przeprowadzenia eksperymentów E1--E7 zostały zaimplementowane (tab.~\ref{tab:skrypty}). Na obecnym etapie przeprowadzono eksperymenty E3--E6 na mapie \code{medium} oraz analizę epizodów zakończonych śmiercią (E7). Na podstawie eksperymentu E3 przyjęto nową wartość domyślną $\alpha=0{,}01$, dla której przeprowadzane jest uczenie na wszystkich trzech mapach (E1) i~końcowe porównanie z~agentami bazowymi (E2). Wyniki wszystkich eksperymentów zostaną przedstawione i~przeanalizowane w~rozdziałach ,,Wyniki'' oraz ,,Analiza i~wnioski''.
 
 % Rozdzialy 6-9 (wyniki, analiza, instrukcja uruchomienia, wsparcie AI) - kolejne etapy projektu
 \setcounter{section}{9}
