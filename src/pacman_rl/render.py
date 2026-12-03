@@ -9,8 +9,11 @@ GHOST, SCARED, PATH = "#e34948", "#3987e5", "#1baf7a"
 MOUTH_ANGLE = {0: 270, 1: 90, 2: 180, 3: 0}
 
 
-def draw_board(ax, env, path=None, title=None, direction=3, title_color="black"):
-    """Rysuje aktualny stan srodowiska oraz (opcjonalnie) trajektorie Pac-Mana."""
+def draw_board(ax, env, path=None, title=None, direction=3, title_color="black", agents=True):
+    """Rysuje aktualny stan srodowiska oraz (opcjonalnie) trajektorie Pac-Mana.
+
+    agents=False rysuje sama plansze, bez Pac-Mana i duchow.
+    """
     import matplotlib.patches as patches
     ax.set_xlim(0, env.width)
     ax.set_ylim(env.height, 0)
@@ -25,6 +28,10 @@ def draw_board(ax, env, path=None, title=None, direction=3, title_color="black")
     if path is not None and len(path) > 1:
         xy = np.array([env.cells[c] for c in path]) + 0.5
         ax.plot(xy[:, 0], xy[:, 1], color=PATH, linewidth=1.6, alpha=0.85)
+    if not agents:
+        if title:
+            ax.set_title(title, fontsize=9, color=title_color)
+        return
     x, y = env.cells[env.pac]
     c = MOUTH_ANGLE[direction]
     ax.add_patch(patches.Wedge((x + .5, y + .5), .4, c + 30, c + 330, color=PAC))

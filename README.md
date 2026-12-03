@@ -35,6 +35,7 @@ PacManAI/
 |   |-- exp_rewards.py     # wplyw ksztaltu funkcji nagrody
 |   |-- record_gif.py      # animacja GIF postepu uczenia
 |   |-- draw_maps.py       # rysunek map do raportu
+|   |-- analyze_deaths.py  # analiza przyczyn smierci agenta (E7)
 |   `-- play.py            # podglad gry (pygame lub terminal)
 |-- results/   # wyniki eksperymentow (JSON: pelna konfiguracja, metryki, czasy)
 |-- models/    # nauczone Q-tablice (.npy)
@@ -84,6 +85,9 @@ python experiments/record_gif.py --map small --checkpoints 0 100 500 3000
 
 # 7. Rysunek map -> report/figures/boards.png
 python experiments/draw_maps.py
+
+# 8. Analiza epizodow zakonczonych smiercia (E7) -> results/deaths.json, report/figures/deaths_*.png
+python experiments/analyze_deaths.py --maps medium classic --episodes 200
 ```
 
 Wszystkie skrypty są deterministyczne dla podanych ziaren losowych.
