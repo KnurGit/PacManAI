@@ -419,7 +419,7 @@ E7 -- zachowanie w~iteracjach & liczba epizodów uczenia (np. 0, 100, 500, 1000,
     \item \textbf{Metryki oceny:} odsetek wygranych (kryterium główne), odsetek śmierci, średni odsetek zebranych kropek, średnia liczba zjedzonych duchów, średni zwrot, średnia długość epizodu, liczba odwiedzonych obserwacji oraz czas uczenia.
     \item \textbf{Warianty środowiska:} trzy mapy z~tab.~\ref{tab:mapy}. Eksperymenty E3--E6 zostaną przeprowadzone na mapie \code{medium}, ponieważ jej czas uczenia pozwala na przebadanie wielu wariantów, a~agent nie osiąga na niej wyników bliskich maksymalnym (w~przeciwieństwie do mapy testowej \code{small}). Najlepsze warianty zostaną następnie sprawdzone na mapie \code{classic}.
     \item \textbf{Warianty funkcji nagrody:} zgodnie z~eksperymentem E6.
-    \item \textbf{Porównanie z~agentem bazowym:} wszyscy agenci rozgrywają te same 200 epizodów testowych (identyczne ziarna ruchu duchów, od $100\,000$ do $100\,199$); agent Q-learning gra polityką zachłanną, a~jego wynik jest średnią po 5~Q-tablicach nauczonych z~różnych ziaren.
+    \item \textbf{Porównanie z~agentem bazowym:} wszyscy agenci rozgrywają te same 200 epizodów testowych (identyczne ziarna ruchu duchów, od $500\,000$ do $500\,199$, różne od epizodów użytych przy doborze parametrów); agent Q-learning gra polityką zachłanną, a~jego wynik jest średnią po 5~Q-tablicach nauczonych z~różnych ziaren.
     \item \textbf{Analiza nieudanych epizodów:} dla każdej mapy zostaną zbadane epizody zakończone śmiercią -- w~szczególności to, czy w~chwili śmierci agent miał do dyspozycji ruch bezpieczny w~sensie cechy \code{danger}, czy też został otoczony przez duchy.
 \end{itemize}
 
