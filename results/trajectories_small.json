@@ -11,6 +11,9 @@
     "chase_prob": 0.7,
     "frightened_steps": 20,
     "danger_radius": 4,
+    "agent": "q",
+    "escape": true,
+    "escape_min": 6,
     "rewards": null,
     "eval_every": 100,
     "eval_episodes": 50
@@ -25,27 +28,27 @@
     },
     {
       "episodes": 100,
-      "return": -68.0,
+      "return": -398.0,
       "outcome": "śmierć",
       "steps": 28
     },
     {
       "episodes": 500,
-      "return": 771.0,
+      "return": 774.0,
       "outcome": "wygrana",
-      "steps": 59
+      "steps": 56
     },
     {
       "episodes": 1000,
-      "return": 958.0,
+      "return": 761.0,
       "outcome": "wygrana",
-      "steps": 72
+      "steps": 69
     },
     {
       "episodes": 3000,
-      "return": 958.0,
+      "return": 761.0,
       "outcome": "wygrana",
-      "steps": 72
+      "steps": 69
     }
   ]
 }
