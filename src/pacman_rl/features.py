@@ -9,8 +9,8 @@ cech lokalnych:
     walls      (16 wartosci) - 4 bity: czy w danym kierunku jest sciana
     scared_dir (5 wartosci)  - kierunek do najblizszego przestraszonego ducha lub 4 = brak
     trap       (16 wartosci) - 4 bity: czy ruch w danym kierunku prowadzi w pulapke
-                               (cecha opcjonalna, wlaczana parametrem escape srodowiska;
-                               gdy jest wylaczona, trap = 0)
+                               (wlaczona domyslnie; parametr escape=False srodowiska
+                               ja wylacza, wtedy trap = 0 - obserwacja podstawowa)
 
 Liczba stanow: 4 * 16 * 16 * 5 = 5120 (bez cechy trap) lub 5120 * 16 = 81920 (z cecha trap).
 Indeksy obserwacji bez cechy trap sa identyczne w obu wariantach.

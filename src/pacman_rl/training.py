@@ -112,7 +112,7 @@ DEFAULT_CONFIG = {
     "frightened_steps": 20,
     "danger_radius": 4,
     "agent": "q",             # "q" (Q-learning) lub "sarsa"
-    "escape": False,          # cecha pulapek w obserwacji
+    "escape": True,           # cecha pulapek w obserwacji (False = obserwacja podstawowa)
     "escape_min": 6,
     "rewards": None,          # None = DEFAULT_REWARDS z env.py
     "eval_every": 100,

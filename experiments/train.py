@@ -26,6 +26,10 @@ def parse_args():
     p.add_argument("--seeds", type=int, nargs="+", default=[0, 1, 2, 3, 4])
     for k in ["alpha", "gamma", "eps_decay", "eps_min", "chase_prob"]:
         p.add_argument(f"--{k}", type=float, default=DEFAULT_CONFIG[k])
+    p.add_argument("--escape", type=int, default=int(DEFAULT_CONFIG["escape"]),
+                   help="1 = obserwacja z cecha pulapek (domyslnie), 0 = obserwacja podstawowa")
+    p.add_argument("--jobs", type=int, default=os.cpu_count(),
+                   help="liczba procesow (ziarna uczone rownolegle)")
     p.add_argument("--eval_every", type=int, default=DEFAULT_CONFIG["eval_every"])
     p.add_argument("--eval_episodes", type=int, default=DEFAULT_CONFIG["eval_episodes"])
     return p.parse_args()
@@ -68,11 +72,17 @@ def main():
     a = parse_args()
     config = dict(DEFAULT_CONFIG, map=a.map, episodes=a.episodes, alpha=a.alpha, gamma=a.gamma,
                   eps_decay=a.eps_decay, eps_min=a.eps_min, chase_prob=a.chase_prob,
-                  eval_every=a.eval_every, eval_episodes=a.eval_episodes)
+                  eval_every=a.eval_every, eval_episodes=a.eval_episodes, escape=bool(a.escape))
     runs, t0 = [], time.perf_counter()
-    for seed in a.seeds:
-        cfg = dict(config, seed=seed)
-        agent, hist = train(cfg)
+    cfgs = [dict(config, seed=seed) for seed in a.seeds]
+    if a.jobs > 1:
+        # ziarna sa niezalezne, wiec uczenie rownolegle daje identyczne wyniki
+        from multiprocessing import Pool
+        with Pool(min(a.jobs, len(cfgs))) as pool:
+            trained = pool.map(train, cfgs)
+    else:
+        trained = [train(cfg) for cfg in cfgs]
+    for seed, (agent, hist) in zip(a.seeds, trained):
         np.save(os.path.join(MODELS_DIR, f"q_{a.map}_seed{seed}.npy"), agent.Q)
         last = hist["eval"][-1]
         print(f"[{a.map} | ziarno {seed}] czas {hist['train_time_s']:.1f} s, "

@@ -36,6 +36,7 @@ PacManAI/
 |   |-- record_gif.py      # animacja GIF postepu uczenia
 |   |-- draw_maps.py       # rysunek map do raportu
 |   |-- analyze_deaths.py  # analiza przyczyn smierci agenta (E7)
+|   |-- exp_improvements.py # proby poprawy agenta: cecha pulapek, SARSA (E8)
 |   `-- play.py            # podglad gry (pygame lub terminal)
 |-- results/   # wyniki eksperymentow (JSON: pelna konfiguracja, metryki, czasy)
 |-- models/    # nauczone Q-tablice (.npy)
@@ -68,12 +69,13 @@ python experiments/evaluate.py --maps small medium classic --episodes 200
 # 3. Zachowanie agenta po 0, 100, 500, 1000, 3000 epizodach -> report/figures/trajectories_<mapa>.png
 python experiments/trajectories.py --map small
 
-# 4. Hiperparametry i funkcja nagrody (mapa medium, 5 ziaren; przeprowadzone przy alpha 0.05)
-python experiments/exp_hyperparams.py --param alpha --map medium --episodes 10000 --alpha 0.05
-python experiments/exp_hyperparams.py --param gamma --map medium --episodes 10000 --alpha 0.05
-python experiments/exp_hyperparams.py --param eps_decay --map medium --episodes 10000 --alpha 0.05
-python experiments/exp_hyperparams.py --param eps_min --map medium --episodes 10000 --alpha 0.05
-python experiments/exp_rewards.py --map medium --episodes 10000 --alpha 0.05
+# 4. Hiperparametry i funkcja nagrody (mapa medium, 5 ziaren; przeprowadzone przy alpha 0.05
+#    i obserwacji podstawowej, bez cechy pulapek)
+python experiments/exp_hyperparams.py --param alpha --map medium --episodes 10000 --alpha 0.05 --escape 0
+python experiments/exp_hyperparams.py --param gamma --map medium --episodes 10000 --alpha 0.05 --escape 0
+python experiments/exp_hyperparams.py --param eps_decay --map medium --episodes 10000 --alpha 0.05 --escape 0
+python experiments/exp_hyperparams.py --param eps_min --map medium --episodes 10000 --alpha 0.05 --escape 0
+python experiments/exp_rewards.py --map medium --episodes 10000 --alpha 0.05 --escape 0
 
 # 5. Podglad gry nauczonego agenta
 python experiments/play.py --map small --agent q          # okno pygame
@@ -86,7 +88,11 @@ python experiments/record_gif.py --map small --checkpoints 0 100 500 3000
 # 7. Rysunek map -> report/figures/boards.png
 python experiments/draw_maps.py
 
-# 8. Analiza epizodow zakonczonych smiercia (E7) -> results/deaths.json, report/figures/deaths_*.png
+# 8. Proby poprawy agenta (E8): cecha pulapek i SARSA -> results/improvements_<mapa>.json
+python experiments/exp_improvements.py --map medium --episodes 10000
+python experiments/exp_improvements.py --map classic --episodes 20000
+
+# 9. Analiza epizodow zakonczonych smiercia (E7) -> results/deaths.json, report/figures/deaths_*.png
 python experiments/analyze_deaths.py --maps medium classic --episodes 200
 ```
 

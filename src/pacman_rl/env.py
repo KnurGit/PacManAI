@@ -31,7 +31,7 @@ DEFAULT_REWARDS = {
 class PacmanEnv:
     def __init__(self, map_name="small", rewards=None, max_steps=None,
                  chase_prob=0.7, frightened_steps=20, danger_radius=4,
-                 escape=False, escape_min=6):
+                 escape=True, escape_min=6):
         self.map_name = map_name
         self.rewards = dict(DEFAULT_REWARDS)
         if rewards:

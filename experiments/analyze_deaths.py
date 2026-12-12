@@ -6,8 +6,11 @@ jednej z kategorii:
 
     osaczenie            - kazdy mozliwy ruch (bez sciany) mial ustawiony bit zagrozenia,
     ryzykowny ruch       - agent wybral ruch oznaczony jako niebezpieczny, choc mial ruch bezpieczny,
-    niewykryte zagrozenie - wybrany ruch nie byl oznaczony jako niebezpieczny
-                           (cecha danger nie przewidziala zagrozenia).
+    wejscie w pulapke    - wybrany ruch nie byl niebezpieczny, ale prowadzil w pulapke
+                           (bit cechy trap), choc istnial ruch bezpieczny i bez pulapki,
+    niewykryte zagrozenie - pozostale przypadki (cechy nie przewidzialy zagrozenia).
+Bity pulapek sa liczone dla kazdego agenta, rowniez gdy jego obserwacja ich
+nie zawiera (agent heurystyczny z obserwacja podstawowa).
 
 Analiza jest wykonywana dla agenta Q-learning (wszystkie nauczone Q-tablice)
 oraz dla agenta heurystycznego, na tych samych epizodach testowych.
@@ -31,18 +34,20 @@ from pacman_rl.agents import HeuristicAgent
 from pacman_rl.env import PacmanEnv
 from pacman_rl.render import draw_board
 
-CATEGORIES = ["osaczenie", "ryzykowny ruch", "niewykryte zagrożenie"]
+CATEGORIES = ["osaczenie", "ryzykowny ruch", "wejście w pułapkę", "niewykryte zagrożenie"]
 
 
-def classify(state, action):
+def classify(state, action, trap):
     """Kategoria smierci na podstawie obserwacji i akcji z ostatniego kroku."""
-    _, danger, walls, _ = features.decode(state)
+    _, danger, walls, _, _ = features.decode(state)
     free = [a for a in range(4) if not (walls >> a) & 1]
     safe = [a for a in free if not (danger >> a) & 1]
     if not safe:
         return "osaczenie"
     if (danger >> action) & 1:
         return "ryzykowny ruch"
+    if (trap >> action) & 1 and any(not (trap >> a) & 1 for a in safe):
+        return "wejście w pułapkę"
     return "niewykryte zagrożenie"
 
 
@@ -53,12 +58,12 @@ def analyze(env, agent, n_episodes, seed_offset):
         s, done, info = env.reset(seed=seed_offset + i), False, {}
         while not done:
             a = agent.act(s, greedy=True)
-            prev_state = s
+            prev_state, prev_trap = s, features.trap_bits(env)
             s, r, term, trunc, info = env.step(a)
             done = term or trunc
         if info.get("death"):
             deaths.append({
-                "category": classify(prev_state, a),
+                "category": classify(prev_state, a, prev_trap),
                 "cell": int(env.pac),
                 "step": env.t,
                 "food_eaten": 1.0 - info["food_left"] / env.n_food,
@@ -97,7 +102,7 @@ def plot_categories(summary, path):
     ax.set_xlabel("Udział wśród epizodów zakończonych śmiercią [%]")
     ax.set_title("Przyczyny śmierci agenta")
     ax.grid(axis="y", visible=False)
-    ax.legend(loc="upper center", bbox_to_anchor=(0.5, -0.2), ncol=3)
+    ax.legend(loc="upper center", bbox_to_anchor=(0.5, -0.2), ncol=2)
     fig.savefig(path)
     print(f"Zapisano wykres: {path}")
 
@@ -136,7 +141,8 @@ def main():
         for q in load_q_agents(m):
             q_deaths += analyze(env, q, a.episodes, a.seed_offset)
         n_q = a.episodes * len(load_q_agents(m))
-        h_deaths = analyze(env, HeuristicAgent(seed=0), a.episodes, a.seed_offset)
+        # agent heurystyczny z obserwacja podstawowa (lepszy z jego dwoch wariantow)
+        h_deaths = analyze(PacmanEnv(m, escape=False), HeuristicAgent(seed=0), a.episodes, a.seed_offset)
         summary[m] = {"Q-learning": summarize(q_deaths, n_q),
                       "heurystyczny": summarize(h_deaths, a.episodes)}
         raw[m] = {"Q-learning": q_deaths, "heurystyczny": h_deaths}

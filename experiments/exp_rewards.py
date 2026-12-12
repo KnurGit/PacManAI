@@ -29,10 +29,13 @@ def main():
     p.add_argument("--seeds", type=int, nargs="+", default=[0, 1, 2, 3, 4])
     p.add_argument("--alpha", type=float, default=DEFAULT_CONFIG["alpha"],
                    help="alpha konfiguracji bazowej (E3-E6 przeprowadzono przy 0.05)")
+    p.add_argument("--escape", type=int, default=int(DEFAULT_CONFIG["escape"]),
+                   help="cecha pulapek w obserwacji (E3-E6 przeprowadzono przy 0)")
     p.add_argument("--jobs", type=int, default=os.cpu_count())
     a = p.parse_args()
 
-    base = dict(DEFAULT_CONFIG, map=a.map, episodes=a.episodes, alpha=a.alpha)
+    base = dict(DEFAULT_CONFIG, map=a.map, episodes=a.episodes, alpha=a.alpha,
+                escape=bool(a.escape))
     variants = {label: {"rewards": change} for label, change in VARIANTS.items()}
 
     t0 = time.perf_counter()

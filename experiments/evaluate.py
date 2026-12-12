@@ -76,15 +76,20 @@ def main():
 
     table = {}
     for m in a.maps:
-        env = PacmanEnv(m)
+        env = PacmanEnv(m)                     # obserwacja domyslna (z cecha pulapek)
+        env_base = PacmanEnv(m, escape=False)  # obserwacja podstawowa
         table[m] = {
             "losowy": evaluate(env, RandomAgent(seed=0), a.episodes, a.seed_offset),
-            "heurystyczny": evaluate(env, HeuristicAgent(seed=0), a.episodes, a.seed_offset),
+            "heurystyczny": evaluate(env_base, HeuristicAgent(seed=0), a.episodes, a.seed_offset),
+            "heur. + pułapki": evaluate(env, HeuristicAgent(seed=0), a.episodes, a.seed_offset),
         }
         q_agents = load_q_agents(m)
         if q_agents:
             q = average([evaluate(env, q, a.episodes, a.seed_offset) for q in q_agents])
-            h = table[m]["heurystyczny"]
+            # porownanie z lepszym z dwoch wariantow agenta heurystycznego (wg wygranych)
+            h_name = max(("heurystyczny", "heur. + pułapki"), key=lambda n: table[m][n]["win_rate"])
+            h = table[m][h_name]
+            q["t_test_reference"] = h_name
             q["t_test_vs_heuristic"] = {k: t_test(q["per_model"][k], h[k])
                                         for k in ("win_rate", "mean_food_eaten")}
             table[m]["Q-learning"] = q
@@ -100,7 +105,8 @@ def main():
         for k, tt in table[m].get("Q-learning", {}).get("t_test_vs_heuristic", {}).items():
             if tt["t"] is not None:
                 verdict = "istotna" if tt["significant"] else "nieistotna"
-                print(f"  test t (Q-learning vs heurystyczny, {k}): t = {tt['t']:.2f}, "
+                ref = table[m]["Q-learning"]["t_test_reference"]
+                print(f"  test t (Q-learning vs {ref}, {k}): t = {tt['t']:.2f}, "
                       f"df = {tt['df']}, t_kr = {tt['t_crit']} -> roznica {verdict} (poziom istotnosci 0.05)")
 
     save_json({"episodes": a.episodes, "seed_offset": a.seed_offset, "results": table}, a.out)

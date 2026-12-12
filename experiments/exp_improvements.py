@@ -29,9 +29,9 @@ from pacman_rl.env import PacmanEnv
 from pacman_rl.training import DEFAULT_CONFIG, evaluate, train
 
 VARIANTS = {
-    "Q-learning": {},
+    "Q-learning": {"escape": False},
     "Q-learning + pułapki": {"escape": True},
-    "SARSA": {"agent": "sarsa"},
+    "SARSA": {"agent": "sarsa", "escape": False},
     "SARSA + pułapki": {"agent": "sarsa", "escape": True},
 }
 
