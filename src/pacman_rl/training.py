@@ -4,7 +4,9 @@ import time
 import numpy as np
 
 from .env import PacmanEnv
-from .agents import QLearningAgent
+from .agents import QLearningAgent, SarsaAgent
+
+AGENTS = {"q": QLearningAgent, "sarsa": SarsaAgent}
 
 EVAL_SEED_OFFSET = 100_000   # ziarna epizodow testowych, rozne od treningowych
 
@@ -13,15 +15,21 @@ def run_episode(env, agent, seed, learn=False, greedy=True):
     """Rozgrywa jeden epizod. Zwraca slownik z metrykami epizodu."""
     s = env.reset(seed=seed)
     total, done, info, ghosts = 0.0, False, {}, 0
+    a = agent.act(s, greedy=greedy)
     while not done:
-        a = agent.act(s, greedy=greedy)
         s_next, r, terminated, truncated, info = env.step(a)
+        done = terminated or truncated
+        on_policy = getattr(agent, "on_policy", False)
+        # SARSA potrzebuje nastepnej akcji przed aktualizacja; Q-learning wybiera ja
+        # po aktualizacji (dzieki temu Q-learning dziala dokladnie jak wczesniej)
+        a_next = agent.act(s_next, greedy=greedy) if on_policy and not done else None
         if learn:
-            agent.update(s, a, r, s_next, terminated)
+            agent.update(s, a, r, s_next, terminated, a_next)
+        if not on_policy and not done:
+            a_next = agent.act(s_next, greedy=greedy)
         total += r
         ghosts += info["ate_ghost"]
-        s = s_next
-        done = terminated or truncated
+        s, a = s_next, a_next
     return {
         "return": total,
         "length": env.t,
@@ -67,8 +75,9 @@ def train(config):
     """
     c = config
     env = PacmanEnv(c["map"], rewards=c.get("rewards"), chase_prob=c["chase_prob"],
-                    frightened_steps=c["frightened_steps"], danger_radius=c["danger_radius"])
-    agent = QLearningAgent(alpha=c["alpha"], gamma=c["gamma"], eps_start=c["eps_start"],
+                    frightened_steps=c["frightened_steps"], danger_radius=c["danger_radius"],
+                    escape=c.get("escape", False), escape_min=c.get("escape_min", 6))
+    agent = AGENTS[c.get("agent", "q")](alpha=c["alpha"], gamma=c["gamma"], eps_start=c["eps_start"],
                            eps_min=c["eps_min"], eps_decay=c["eps_decay"], seed=c["seed"])
     seed_rng = np.random.default_rng(c["seed"])
     history = {k: [] for k in ["return", "length", "win", "death", "food_eaten", "epsilon"]}
@@ -102,6 +111,9 @@ DEFAULT_CONFIG = {
     "chase_prob": 0.7,
     "frightened_steps": 20,
     "danger_radius": 4,
+    "agent": "q",             # "q" (Q-learning) lub "sarsa"
+    "escape": False,          # cecha pulapek w obserwacji
+    "escape_min": 6,
     "rewards": None,          # None = DEFAULT_REWARDS z env.py
     "eval_every": 100,
     "eval_episodes": 50,

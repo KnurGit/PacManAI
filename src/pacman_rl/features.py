@@ -8,13 +8,20 @@ cech lokalnych:
     danger     (16 wartosci) - 4 bity: czy ruch w danym kierunku zbliza do aktywnego ducha
     walls      (16 wartosci) - 4 bity: czy w danym kierunku jest sciana
     scared_dir (5 wartosci)  - kierunek do najblizszego przestraszonego ducha lub 4 = brak
+    trap       (16 wartosci) - 4 bity: czy ruch w danym kierunku prowadzi w pulapke
+                               (cecha opcjonalna, wlaczana parametrem escape srodowiska;
+                               gdy jest wylaczona, trap = 0)
 
-Liczba stanow: 4 * 16 * 16 * 5 = 5120.
+Liczba stanow: 4 * 16 * 16 * 5 = 5120 (bez cechy trap) lub 5120 * 16 = 81920 (z cecha trap).
+Indeksy obserwacji bez cechy trap sa identyczne w obu wariantach.
 """
+from collections import deque
+
 import numpy as np
 
-N_DOT_DIR, N_DANGER, N_WALLS, N_SCARED = 4, 16, 16, 5
-N_STATES = N_DOT_DIR * N_DANGER * N_WALLS * N_SCARED
+N_DOT_DIR, N_DANGER, N_WALLS, N_SCARED, N_TRAP = 4, 16, 16, 5, 16
+N_BASE = N_DOT_DIR * N_DANGER * N_WALLS * N_SCARED
+N_STATES = N_BASE * N_TRAP
 SCARED_RADIUS = 8   # przestraszony duch dalej niz 8 pol jest ignorowany
 
 
@@ -62,16 +69,50 @@ def extract(env):
         if d is not None and d < SCARED_RADIUS:
             scared_dir = a
 
-    return dot_dir, danger, walls, scared_dir
+    # 5. Pulapki (opcjonalnie): czy po ruchu w kierunku a istnieje droga ucieczki
+    trap = trap_bits(env) if env.escape else 0
+
+    return dot_dir, danger, walls, scared_dir, trap
+
+
+def trap_bits(env):
+    """Bit a = 1, jesli z pola w kierunku a Pac-Man moze dotrzec (przed duchami)
+    do mniej niz env.escape_min pol. Pole jest "bezpieczne", jesli Pac-Man dociera
+    do niego wczesniej niz najblizszy aktywny duch; przeszukiwanie BFS przechodzi
+    wylacznie przez pola bezpieczne i konczy sie po znalezieniu escape_min pol."""
+    active = [g for g, s in zip(env.ghosts, env.scared) if not s]
+    if not active:
+        return 0
+    ghost_d = env.dist[active].min(axis=0)       # czas dotarcia najblizszego ducha do kazdego pola
+    trap = 0
+    for a, n in enumerate(env.neighbor[env.pac]):
+        if n < 0:
+            continue
+        if not 1 < ghost_d[n]:                     # pole docelowe zajete przez ducha
+            trap |= 1 << a
+            continue
+        seen, queue = {n: 1}, deque([n])
+        while queue and len(seen) < env.escape_min:
+            c = queue.popleft()
+            for nb in env.neighbor[c]:
+                t = seen[c] + 1
+                if nb >= 0 and nb not in seen and nb != env.pac and t < ghost_d[nb]:
+                    seen[nb] = t
+                    queue.append(nb)
+        if len(seen) < env.escape_min:
+            trap |= 1 << a
+    return trap
 
 
 def encode(f):
-    dot_dir, danger, walls, scared_dir = f
-    return ((dot_dir * N_DANGER + danger) * N_WALLS + walls) * N_SCARED + scared_dir
+    dot_dir, danger, walls, scared_dir, trap = f
+    base = ((dot_dir * N_DANGER + danger) * N_WALLS + walls) * N_SCARED + scared_dir
+    return trap * N_BASE + base
 
 
 def decode(s):
+    trap, s = divmod(s, N_BASE)
     s, scared_dir = divmod(s, N_SCARED)
     s, walls = divmod(s, N_WALLS)
     dot_dir, danger = divmod(s, N_DANGER)
-    return dot_dir, danger, walls, scared_dir
+    return dot_dir, danger, walls, scared_dir, trap

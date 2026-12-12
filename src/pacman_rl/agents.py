@@ -31,16 +31,20 @@ class HeuristicAgent:
         self.rng = np.random.default_rng(seed)
 
     def act(self, state, greedy=True):
-        dot_dir, danger, walls, scared_dir = features.decode(state)
+        dot_dir, danger, walls, scared_dir, trap = features.decode(state)
         blocked = lambda a: (walls >> a) & 1
-        unsafe = lambda a: (danger >> a) & 1
-        if scared_dir != 4 and not unsafe(scared_dir):
-            return scared_dir
-        if not unsafe(dot_dir):
-            return dot_dir
-        safe = [a for a in range(N_ACTIONS) if not blocked(a) and not unsafe(a)]
-        if safe:
-            return int(self.rng.choice(safe))
+        # Jesli obserwacja zawiera bity pulapek (trap != 0), reguly 1-3 najpierw
+        # stosowane sa z wykluczeniem ruchow w pulapke; gdy zaden ruch nie pasuje,
+        # stosowane sa ponownie bez tego ograniczenia (zachowanie jak bez cechy trap).
+        for avoid in ((danger | trap), danger) if trap else (danger,):
+            unsafe = lambda a, m=avoid: (m >> a) & 1
+            if scared_dir != 4 and not unsafe(scared_dir):
+                return scared_dir
+            if not unsafe(dot_dir):
+                return dot_dir
+            safe = [a for a in range(N_ACTIONS) if not blocked(a) and not unsafe(a)]
+            if safe:
+                return int(self.rng.choice(safe))
         free = [a for a in range(N_ACTIONS) if not blocked(a)]
         return int(self.rng.choice(free))
 
@@ -71,7 +75,7 @@ class QLearningAgent:
         best = np.flatnonzero(q == q.max())          # losowe rozstrzyganie remisow
         return int(self.rng.choice(best))
 
-    def update(self, s, a, r, s_next, terminated):
+    def update(self, s, a, r, s_next, terminated, a_next=None):
         target = r if terminated else r + self.gamma * self.Q[s_next].max()
         td_error = target - self.Q[s, a]
         self.Q[s, a] += self.alpha * td_error
@@ -81,3 +85,24 @@ class QLearningAgent:
     def end_episode(self):
         """Wykladniczy spadek epsilon po kazdym epizodzie."""
         self.epsilon = max(self.eps_min, self.epsilon * self.eps_decay)
+
+
+class SarsaAgent(QLearningAgent):
+    """SARSA - wariant on-policy: cel aktualizacji korzysta z akcji a', ktora agent
+    faktycznie wykona w stanie s' (z eksploracja), a nie z akcji o maksymalnej wartosci Q:
+        Q(s,a) <- Q(s,a) + alpha * [r + gamma * Q(s',a') - Q(s,a)]
+    """
+    name = "SARSA"
+    on_policy = True
+
+    def update(self, s, a, r, s_next, terminated, a_next=None):
+        if terminated:
+            target = r
+        elif a_next is None:            # obciecie epizodu: brak nastepnej akcji
+            target = r + self.gamma * self.Q[s_next].max()
+        else:
+            target = r + self.gamma * self.Q[s_next, a_next]
+        td_error = target - self.Q[s, a]
+        self.Q[s, a] += self.alpha * td_error
+        self.visits[s] += 1
+        return td_error
